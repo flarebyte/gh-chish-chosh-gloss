@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, without the v prefix
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build release artifacts
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Version must be a semantic version without the v prefix." >&2
+            exit 1
+          fi
+          if ! grep -Fq -- "version: \"$VERSION\"" .gh-flarebyte.cue; then
+            echo "Input version must match release.version in .gh-flarebyte.cue." >&2
+            exit 1
+          fi
+          mkdir -p build
+          for target in linux-amd64 darwin-arm64; do
+            IFS=- read -r GOOS GOARCH <<< "$target"
+            GOOS="$GOOS" GOARCH="$GOARCH" go build \
+              -o "build/gh-chish-chosh-gloss-$target" ./cmd/gloss
+          done
+          (cd build && shasum -a 256 gh-chish-chosh-gloss-* > checksums.txt)
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: gh release create "v$VERSION" build/* --generate-notes

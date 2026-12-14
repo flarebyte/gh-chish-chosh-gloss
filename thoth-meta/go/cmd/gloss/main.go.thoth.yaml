@@ -1,5 +1,6 @@
 locator: cmd/gloss/main.go
 meta:
+  architecture_notes: This package is the executable boundary and delegates glossary behavior to internal/glossary.
   function_list:
     - main
     - printHelp
@@ -10,3 +11,6 @@ meta:
     - io
     - os
   language: go
+  purpose: Provides the GitHub CLI extension entry point and top-level command dispatch.
+  responsibilities:
+    - Selects and runs commands, prints help, and handles process input and output.

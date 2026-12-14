@@ -2,7 +2,16 @@
 
 Chish Chosh Gloss is a GitHub CLI extension for maintaining structured glossaries and looking up project terminology. See the [project design](./doc/design/project.md) for planned naming advice.
 
-## Build and install locally
+## Install the extension
+
+Install the published GitHub CLI extension with:
+
+```sh
+gh extension install flarebyte/gh-chish-chosh-gloss
+gh chish-chosh-gloss --help
+```
+
+## Build from source
 
 With Go 1.24 or later and the GitHub CLI installed, run these commands from the repository root.
 
@@ -51,3 +60,5 @@ python3 -B -m unittest discover -s e2e
 ```
 
 ![Chimera atop a tower of books](./doc/chish-chosh-gloss-hero.png)
+
+For development, see [contributing](CONTRIBUTING.md) and the [technical design](TECHNICAL_DESIGN.md).

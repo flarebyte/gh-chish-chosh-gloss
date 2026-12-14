@@ -1,0 +1,42 @@
+locator: e2e/test_cli.py
+meta:
+  class_list:
+    - CLITest
+  function_list:
+    - CLITest.test_glossary_crud.glossary
+    - CLITest.test_glossary_json_round_trip_keeps_yaml_storage.glossary
+    - CLITest.test_lookup_project_and_topic.lookup
+  import_files_list:
+    - json
+    - pathlib
+    - re
+    - subprocess
+    - tempfile
+    - unittest
+  language: python
+  method_list:
+    - CLITest.invoke
+    - CLITest.setUpClass
+    - CLITest.test_glossary_crud
+    - CLITest.test_glossary_json_round_trip_keeps_yaml_storage
+    - CLITest.test_lookup_invalid_usage
+    - CLITest.test_lookup_project_and_topic
+    - CLITest.test_planned_command_fails_clearly
+    - CLITest.test_planned_command_help
+    - CLITest.test_rejected_glossary_edits_preserve_original_bytes
+    - CLITest.test_rejected_json_glossary_updates_preserve_original_bytes
+    - CLITest.test_root_help
+    - CLITest.test_unknown_command
+    - CLITest.test_version_matches_release_config
+  testcase_titles_list:
+    - CLITest.test_glossary_crud
+    - CLITest.test_glossary_json_round_trip_keeps_yaml_storage
+    - CLITest.test_lookup_invalid_usage
+    - CLITest.test_lookup_project_and_topic
+    - CLITest.test_planned_command_fails_clearly
+    - CLITest.test_planned_command_help
+    - CLITest.test_rejected_glossary_edits_preserve_original_bytes
+    - CLITest.test_rejected_json_glossary_updates_preserve_original_bytes
+    - CLITest.test_root_help
+    - CLITest.test_unknown_command
+    - CLITest.test_version_matches_release_config

@@ -1,5 +1,6 @@
 locator: internal/glossary/json.go
 meta:
+  architecture_notes: Provides an alternate input parser without changing the YAML glossary storage format.
   function_list:
     - parseJSONEntry
     - readJSONNode
@@ -14,3 +15,6 @@ meta:
     - strconv
     - unicode/utf8
   language: go
+  purpose: Parses JSON entry input into the YAML node model used by glossary validation.
+  responsibilities:
+    - Preserves JSON types and rejects malformed input and duplicate object keys.

@@ -1,5 +1,6 @@
 locator: internal/glossary/concept.go
 meta:
+  architecture_notes: Operates on validated view data and does not read files or print command output.
   function_list:
     - matchesTopic
     - normalizePhrase
@@ -11,3 +12,6 @@ meta:
   method_list:
     - viewExplain
     - viewResolve
+  purpose: Resolves visible concepts and returns their definitions and preferred expressions.
+  responsibilities:
+    - Applies topic filtering and normalized alias matching to project-scoped views.

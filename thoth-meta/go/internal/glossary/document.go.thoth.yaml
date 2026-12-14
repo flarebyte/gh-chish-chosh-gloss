@@ -1,5 +1,6 @@
 locator: internal/glossary/document.go
 meta:
+  architecture_notes: Builds YAML nodes used by validation, views, and file mutation logic.
   function_list:
     - Category
     - checkStructure
@@ -19,3 +20,6 @@ meta:
     - strings
     - unicode
   language: go
+  purpose: Parses glossary YAML and supplies structural helpers for glossary operations.
+  responsibilities:
+    - Enforces one mapping document and rejects unsupported aliases, duplicate keys, and invalid IDs.

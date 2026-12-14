@@ -1,8 +1,12 @@
 locator: version.go
 meta:
+  architecture_notes: Keeps version metadata in the same configuration source used to build the extension.
   function_list:
     - Version
   import_files_list:
     - embed
     - regexp
   language: go
+  purpose: Provides the extension version from its embedded Flarebyte configuration.
+  responsibilities:
+    - Embeds the project configuration and extracts the configured release version.

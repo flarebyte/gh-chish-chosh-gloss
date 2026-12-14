@@ -1,0 +1,13 @@
+locator: e2e/repo_organisation/test_corkboard.py
+meta:
+  class_list:
+    - CorkboardTest
+  function_list: []
+  import_files_list:
+    - .
+    - unittest
+  language: python
+  method_list:
+    - CorkboardTest.test_local_corkboard_has_expected_directories
+  testcase_titles_list:
+    - CorkboardTest.test_local_corkboard_has_expected_directories
