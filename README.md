@@ -50,6 +50,23 @@ gh chish-chosh-gloss resolve 'authenticated user' --glossary e2e/fixtures/scoped
 gh chish-chosh-gloss explain task_runner --glossary e2e/fixtures/scoped-glossary.yaml --project toolbox --topic tooling
 ```
 
+## Inspect visible glossary entries
+
+`stats` counts entries visible to the current project. `search` scans visible IDs,
+concept aliases, and authored meanings. Results are ordered by entry kind, then
+case-sensitive ID; a query matching several fields still lists an entry once.
+Add `--deprecated` to restrict matches to deprecated entries.
+
+```sh
+gh chish-chosh-gloss stats --glossary glossary.yaml
+gh chish-chosh-gloss search user --glossary glossary.yaml
+gh chish-chosh-gloss search user --deprecated --glossary glossary.yaml
+```
+
+Both commands use the current directory name as the project ID by default.
+Pass `--project ID` to select another project. Search with no matches succeeds
+with empty output.
+
 ## Verify
 
 The CLI smoke tests use Python 3.11 or later.

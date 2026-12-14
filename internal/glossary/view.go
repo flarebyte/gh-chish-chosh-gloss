@@ -9,6 +9,8 @@ import (
 
 // View contains entries eligible for one project in a validated glossary.
 type View struct {
+	atoms       map[string]*yaml.Node
+	compounds   map[string]*yaml.Node
 	concepts    map[string]*yaml.Node
 	expressions map[string]*yaml.Node
 }
@@ -26,6 +28,8 @@ func OpenView(path, project string) (*View, error) {
 		return partsVisible(entry, atoms, nil)
 	})
 	return &View{
+		atoms:     atoms,
+		compounds: compounds,
 		concepts: selectEntries(root, "concepts", func(entry *yaml.Node) bool {
 			return inProject(entry, project)
 		}),

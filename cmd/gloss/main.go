@@ -21,8 +21,6 @@ var plannedCommands = []command{
 	{"advise", " <phrase>", "Suggest a name for a phrase"},
 	{"advise-batch", "", "Suggest names for phrases read from standard input"},
 	{"generate", " <phrase>", "Generate names for multiple surfaces"},
-	{"stats", "", "Count visible glossary entries"},
-	{"search", " <query>", "Search the glossary"},
 }
 
 func main() {
@@ -55,6 +53,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runGlossary("validate", args[1:], stdin, stdout, stderr)
 	case "resolve", "explain":
 		return runLookup(args[0], args[1:], stdout, stderr)
+	case "stats", "search":
+		return runInspection(args[0], args[1:], stdout, stderr)
 	}
 	for _, planned := range plannedCommands {
 		if args[0] != planned.name {
@@ -72,7 +72,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 func printHelp(w io.Writer) {
-	fmt.Fprintf(w, "Maintain and look up project terminology in a local glossary.\n\nUsage:\n  %s [command]\n\nCommands:\n  glossary       Create, list, read, update and delete entries\n  validate       Validate the glossary\n  resolve        Resolve a phrase to a glossary concept\n  explain        Explain a glossary concept\n\nPlanned commands:\n", invocation)
+	fmt.Fprintf(w, "Maintain and inspect project terminology in a local glossary.\n\nUsage:\n  %s [command]\n\nCommands:\n  glossary       Create, list, read, update and delete entries\n  validate       Validate the glossary\n  resolve        Resolve a phrase to a glossary concept\n  explain        Explain a glossary concept\n  stats          Count visible glossary entries\n  search         Search visible glossary entries\n\nPlanned commands:\n", invocation)
 	for _, planned := range plannedCommands {
 		fmt.Fprintf(w, "  %-13s %s\n", planned.name, planned.description)
 	}

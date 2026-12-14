@@ -11,10 +11,7 @@ meta:
     - fmt
     - github.com/flarebyte/gh-chish-chosh-gloss/internal/glossary
     - io
-    - os
-    - path/filepath
     - strings
-    - unicode
   language: go
   purpose: Implements resolve and explain command argument handling and output.
   responsibilities:
