@@ -5,6 +5,7 @@ meta:
   function_list:
     - CLITest.test_glossary_crud.glossary
     - CLITest.test_glossary_json_round_trip_keeps_yaml_storage.glossary
+    - CLITest.test_inspection_stats_and_search.inspect
     - CLITest.test_lookup_project_and_topic.lookup
   import_files_list:
     - json
@@ -16,9 +17,13 @@ meta:
   language: python
   method_list:
     - CLITest.invoke
+    - CLITest.invoke_with_status
     - CLITest.setUpClass
     - CLITest.test_glossary_crud
     - CLITest.test_glossary_json_round_trip_keeps_yaml_storage
+    - CLITest.test_inspection_invalid_usage_and_invalid_glossary
+    - CLITest.test_inspection_stats_and_search
+    - CLITest.test_inspection_validates_hidden_entries_before_filtering
     - CLITest.test_lookup_invalid_usage
     - CLITest.test_lookup_project_and_topic
     - CLITest.test_planned_command_fails_clearly
@@ -31,6 +36,9 @@ meta:
   testcase_titles_list:
     - CLITest.test_glossary_crud
     - CLITest.test_glossary_json_round_trip_keeps_yaml_storage
+    - CLITest.test_inspection_invalid_usage_and_invalid_glossary
+    - CLITest.test_inspection_stats_and_search
+    - CLITest.test_inspection_validates_hidden_entries_before_filtering
     - CLITest.test_lookup_invalid_usage
     - CLITest.test_lookup_project_and_topic
     - CLITest.test_planned_command_fails_clearly

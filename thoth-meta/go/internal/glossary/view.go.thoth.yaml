@@ -1,6 +1,6 @@
 locator: internal/glossary/view.go
 meta:
-  architecture_notes: Produces the in-memory boundary consumed by concept resolution and explanation.
+  architecture_notes: Produces the shared in-memory boundary consumed by inspection and concept lookup.
   function_list:
     - OpenView
     - containsValue
@@ -12,6 +12,6 @@ meta:
     - go.yaml.in/yaml/v3
     - slices
   language: go
-  purpose: Builds a project-visible view of glossary concepts and expressions.
+  purpose: Builds a project-visible view of atoms, compounds, expressions, and concepts.
   responsibilities:
     - Validates the glossary and selects entries whose project and component visibility rules pass.

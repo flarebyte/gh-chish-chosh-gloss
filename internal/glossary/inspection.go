@@ -84,14 +84,13 @@ func (view *View) Search(query string, deprecatedOnly bool) []Match {
 }
 
 func matchesEntry(id string, entry *yaml.Node, query string) bool {
-	if containsNormalized(id, query) ||
-		containsNormalized(strings.ReplaceAll(id, "_", " "), query) ||
+	if containsNormalizedID(id, query) ||
 		containsNormalized(field(entry, "meaning").Value, query) {
 		return true
 	}
 	if aliases := field(entry, "aliases"); aliases != nil {
 		for _, alias := range aliases.Content {
-			if containsNormalized(alias.Value, query) {
+			if containsNormalizedID(alias.Value, query) {
 				return true
 			}
 		}
@@ -101,6 +100,10 @@ func matchesEntry(id string, entry *yaml.Node, query string) bool {
 
 func containsNormalized(text, query string) bool {
 	return strings.Contains(normalizePhrase(text), query)
+}
+
+func containsNormalizedID(text, query string) bool {
+	return containsNormalized(text, query) || containsNormalized(strings.ReplaceAll(text, "_", " "), query)
 }
 
 func isDeprecated(entry *yaml.Node) bool {

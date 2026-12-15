@@ -3,6 +3,7 @@ meta:
   architecture_notes: Inspects the in-memory view without mutating the selected glossary or creating a search index.
   function_list:
     - containsNormalized
+    - containsNormalizedID
     - isDeprecated
     - matchesEntry
   import_files_list:

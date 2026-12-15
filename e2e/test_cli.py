@@ -33,6 +33,15 @@ class CLITest(unittest.TestCase):
             timeout=15,
         )
 
+    def invoke_with_status(self, *args, cwd=None, status=0):
+        result = self.invoke(*args, cwd=cwd)
+        self.assertEqual(result.returncode, status, result.stderr)
+        if status:
+            self.assertEqual(result.stdout, "")
+        else:
+            self.assertEqual(result.stderr, "")
+        return result
+
     def test_glossary_crud(self):
         with tempfile.TemporaryDirectory() as directory:
 
@@ -215,13 +224,7 @@ class CLITest(unittest.TestCase):
             child.mkdir()
 
             def lookup(*args, status=0, cwd=project):
-                result = self.invoke(*args, cwd=cwd)
-                self.assertEqual(result.returncode, status, result.stderr)
-                if status:
-                    self.assertEqual(result.stdout, "")
-                else:
-                    self.assertEqual(result.stderr, "")
-                return result
+                return self.invoke_with_status(*args, cwd=cwd, status=status)
 
             self.assertEqual(
                 lookup("resolve", "  Authenticated  USER ").stdout, "current_user\n"
@@ -291,6 +294,135 @@ class CLITest(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertEqual(result.stdout, "")
                 self.assertTrue(result.stderr)
+
+    def test_inspection_stats_and_search(self):
+        fixture = ROOT / "e2e" / "fixtures" / "scoped-glossary.yaml"
+        original = fixture.read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            toolbox = base / "toolbox"
+            other = base / "other"
+            toolbox.mkdir()
+            other.mkdir()
+            glossary = toolbox / "glossary.yaml"
+            glossary.write_bytes(original)
+
+            def inspect(*args, cwd=toolbox, status=0):
+                return self.invoke_with_status(*args, cwd=cwd, status=status)
+
+            self.assertEqual(
+                inspect("stats", "--glossary", glossary).stdout,
+                "Project: toolbox\nAtoms: 3\nCompounds: 1\nExpressions: 3\n"
+                "Concepts: 4\nDeprecated entries: 1\n",
+            )
+            self.assertEqual(
+                inspect("stats", "--glossary", glossary, cwd=other).stdout,
+                "Project: other\nAtoms: 2\nCompounds: 0\nExpressions: 2\n"
+                "Concepts: 3\nDeprecated entries: 1\n",
+            )
+            self.assertEqual(
+                inspect(
+                    "stats", "--glossary", glossary, "--project", "toolbox", cwd=other
+                ).stdout,
+                "Project: toolbox\nAtoms: 3\nCompounds: 1\nExpressions: 3\n"
+                "Concepts: 4\nDeprecated entries: 1\n",
+            )
+            self.assertEqual(
+                inspect(
+                    "search",
+                    "user",
+                    "--glossary",
+                    glossary,
+                    "--project",
+                    "toolbox",
+                    cwd=other,
+                ).stdout,
+                "atom: user\ncompound: current_user\nexpression: current_user\n"
+                "expression: user\nconcept: current_user\nconcept: job_runner\n"
+                "concept: legacy_user\n",
+            )
+            self.assertEqual(
+                inspect("search", "user", "--glossary", glossary).stdout,
+                "atom: user\ncompound: current_user\nexpression: current_user\n"
+                "expression: user\nconcept: current_user\nconcept: job_runner\n"
+                "concept: legacy_user\n",
+            )
+            self.assertEqual(
+                inspect("search", "authenticated user", "--glossary", glossary).stdout,
+                "concept: current_user\n",
+            )
+            self.assertEqual(
+                inspect(
+                    "search", "user", "--deprecated", "--glossary", glossary
+                ).stdout,
+                "concept: legacy_user\n",
+            )
+            self.assertEqual(
+                inspect("search", "no-such-term", "--glossary", glossary).stdout,
+                "",
+            )
+            hidden = inspect(
+                "search", "current_user", "--glossary", glossary, cwd=other
+            ).stdout
+            self.assertNotIn("compound: current_user", hidden)
+            self.assertNotIn("expression: current_user", hidden)
+            self.assertEqual(glossary.read_bytes(), original)
+
+            hidden_only = base / "hidden-only.yaml"
+            hidden_only.write_text(
+                "atoms:\n  private: {kind: noun, meaning: Hidden, projects: [another]}\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                inspect("stats", "--glossary", hidden_only).stdout,
+                "Project: toolbox\nAtoms: 0\nCompounds: 0\nExpressions: 0\n"
+                "Concepts: 0\nDeprecated entries: 0\n",
+            )
+
+    def test_inspection_invalid_usage_and_invalid_glossary(self):
+        invalid = (
+            ("stats", "--topic", "tooling"),
+            ("stats", "query"),
+            ("search",),
+            ("search", "   "),
+            ("search", "user", "--topic", "tooling"),
+            ("search", "one", "two"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            broken = Path(directory) / "glossary.yaml"
+            broken.write_text(
+                "expressions:\n  broken: {parts: [missing], pattern: [noun], "
+                "meaning: Broken, allowed_surfaces: ['ts:function']}\n",
+                encoding="utf-8",
+            )
+            for args in invalid:
+                with self.subTest(args=args):
+                    result = self.invoke(*args, "--glossary", broken)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stdout, "")
+            for args in (("stats",), ("search", "user")):
+                with self.subTest(args=args):
+                    result = self.invoke(*args, "--glossary", broken)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("unknown part", result.stderr)
+
+    def test_inspection_validates_hidden_entries_before_filtering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            glossary = Path(directory) / "glossary.yaml"
+            glossary.write_text(
+                "concepts:\n  hidden: {meaning: Hidden, projects: [other], "
+                "preferred_expressions: [missing]}\n",
+                encoding="utf-8",
+            )
+            for args in (("stats",), ("search", "hidden")):
+                with self.subTest(args=args):
+                    result = self.invoke(
+                        *args, "--project", "toolbox", "--glossary", glossary
+                    )
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("unknown expression", result.stderr)
 
     def test_root_help(self):
         for args in ((), ("--help",)):

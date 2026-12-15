@@ -53,7 +53,9 @@ gh chish-chosh-gloss explain task_runner --glossary e2e/fixtures/scoped-glossary
 ## Inspect visible glossary entries
 
 `stats` counts entries visible to the current project. `search` scans visible IDs,
-concept aliases, and authored meanings. Results are ordered by entry kind, then
+concept aliases, and authored meanings case-insensitively, collapsing whitespace
+in the query. IDs and aliases with underscores can be matched with literal
+underscores or spaces. Results use `kind: ID` rows ordered by kind, then
 case-sensitive ID; a query matching several fields still lists an entry once.
 Add `--deprecated` to restrict matches to deprecated entries.
 
