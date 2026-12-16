@@ -8,41 +8,108 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - name: Require successful CI on the selected main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "Select main when dispatching Release." >&2
+            exit 1
+          fi
+          result="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+            --branch main --event push --commit "$GITHUB_SHA" --limit 1 \
+            --json conclusion --jq '.[0].conclusion')"
+          if [[ "$result" != success ]]; then
+            echo "CI must pass on main at $GITHUB_SHA before releasing." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-      - uses: actions/setup-go@v5
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - name: Build release artifacts
         env:
           VERSION: ${{ inputs.version }}
+          CGO_ENABLED: "0"
         run: |
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+          number='(0|[1-9][0-9]*)'
+          identifier='(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+          semver="^${number}\.${number}\.${number}(-${identifier}(\.${identifier})*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$"
+          if [[ ! "$VERSION" =~ $semver ]]; then
             echo "Version must be a semantic version without the v prefix." >&2
             exit 1
           fi
-          if ! grep -Fq -- "version: \"$VERSION\"" .gh-flarebyte.cue; then
+
+          mkdir -p build
+          GOOS=linux GOARCH=amd64 go build -trimpath -o build/gh-chish-chosh-gloss-linux-amd64 ./cmd/gloss
+          if [[ "$(build/gh-chish-chosh-gloss-linux-amd64 --version)" != "gh chish-chosh-gloss $VERSION" ]]; then
             echo "Input version must match release.version in .gh-flarebyte.cue." >&2
             exit 1
           fi
-          mkdir -p build
-          for target in linux-amd64 darwin-arm64; do
-            IFS=- read -r GOOS GOARCH <<< "$target"
-            GOOS="$GOOS" GOARCH="$GOARCH" go build \
-              -o "build/gh-chish-chosh-gloss-$target" ./cmd/gloss
-          done
-          (cd build && shasum -a 256 gh-chish-chosh-gloss-* > checksums.txt)
+          build/gh-chish-chosh-gloss-linux-amd64 validate --glossary e2e/fixtures/scoped-glossary.yaml
+          GOOS=darwin GOARCH=arm64 go build -trimpath -o build/gh-chish-chosh-gloss-darwin-arm64 ./cmd/gloss
+          (cd build && sha256sum gh-chish-chosh-gloss-linux-amd64 gh-chish-chosh-gloss-darwin-arm64 > checksums.txt)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: build/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: build
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
-        run: gh release create "v$VERSION" build/* --generate-notes
+        run: |
+          (cd build && sha256sum --check --strict checksums.txt)
+
+          tag="v$VERSION"
+          ref="refs/tags/$tag"
+          if refs="$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$ref" "$ref^{}")"; then
+            # Prefer the peeled commit for an annotated tag.
+            tagged_sha="$(awk -v ref="$ref" '$2 == ref {tag = $1} $2 == ref "^{}" {peeled = $1} END {print (peeled ? peeled : tag)}' <<< "$refs")"
+            if [[ "$tagged_sha" != "$GITHUB_SHA" ]]; then
+              echo "Existing tag $tag points to $tagged_sha, expected $GITHUB_SHA." >&2
+              exit 1
+            fi
+          elif [[ $? -eq 2 ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$ref" -f sha="$GITHUB_SHA" >/dev/null
+          else
+            echo "Could not read the remote tag." >&2
+            exit 1
+          fi
+
+          release_flags=()
+          if [[ "${VERSION%%+*}" == *-* ]]; then
+            release_flags+=(--prerelease)
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${release_flags[@]}" \
+            build/gh-chish-chosh-gloss-linux-amd64 build/gh-chish-chosh-gloss-darwin-arm64 build/checksums.txt
