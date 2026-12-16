@@ -104,3 +104,7 @@ concepts:
     meaning: Concept found by the normalized alias.
     aliases: [CamelCase]
     preferred_expressions: [get_user]
+  split_only_concept:
+    meaning: Separate expressions cover separate targets.
+    aliases: [split only]
+    preferred_expressions: [get_user, get_user_sql]

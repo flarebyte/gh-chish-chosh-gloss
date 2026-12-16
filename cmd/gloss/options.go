@@ -23,6 +23,8 @@ type commandOptions struct {
 	format         string
 	formatSet      bool
 	jsonOutput     bool
+	surfaces       string
+	surfacesSet    bool
 	operands       []string
 }
 
@@ -30,6 +32,8 @@ type optionPolicy struct {
 	topic      bool
 	deprecated bool
 	advice     bool
+	batch      bool
+	generation bool
 }
 
 func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, error) {
@@ -50,11 +54,17 @@ func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, er
 		}
 		name, value, inline := strings.Cut(arg, "=")
 		switch name {
-		case "--glossary", "--project", "--topic", "--context", "--surface", "--format":
+		case "--glossary", "--project", "--topic", "--context", "--surface", "--format", "--surfaces":
 			if name == "--topic" && !policy.topic {
 				return options, fmt.Errorf("unknown flag %q", name)
 			}
-			if (name == "--context" || name == "--surface" || name == "--format") && !policy.advice {
+			if (name == "--context" || name == "--surface") && !policy.advice && !policy.batch {
+				return options, fmt.Errorf("unknown flag %q", name)
+			}
+			if name == "--format" && !policy.advice {
+				return options, fmt.Errorf("unknown flag %q", name)
+			}
+			if name == "--surfaces" && !policy.generation {
 				return options, fmt.Errorf("unknown flag %q", name)
 			}
 			if !inline {
@@ -92,6 +102,12 @@ func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, er
 				}
 				options.format = value
 				options.formatSet = true
+			case "--surfaces":
+				if options.surfacesSet {
+					return options, errors.New("--surfaces may be supplied only once")
+				}
+				options.surfaces = value
+				options.surfacesSet = true
 			}
 		case "--deprecated":
 			if inline || !policy.deprecated {
@@ -99,7 +115,7 @@ func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, er
 			}
 			options.deprecatedOnly = true
 		case "--json":
-			if inline || !policy.advice {
+			if inline || (!policy.advice && !policy.batch) {
 				return options, fmt.Errorf("unknown flag %q", arg)
 			}
 			options.jsonOutput = true

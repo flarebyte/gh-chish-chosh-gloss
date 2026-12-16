@@ -22,6 +22,12 @@ type Advice struct {
 	Notes        []string `json:"notes"`
 }
 
+// GeneratedName is one rendered name paired with its requested target ID.
+type GeneratedName struct {
+	Target string
+	Name   string
+}
+
 type expressionSelection struct {
 	id       string
 	entry    *yaml.Node
@@ -32,14 +38,8 @@ type expressionSelection struct {
 
 // Advise selects one visible expression eligible for every requested target.
 func (view *View) Advise(phrase string, targets []Target) (Advice, error) {
-	if len(targets) == 0 {
-		return Advice{}, errors.New("at least one naming target is required")
-	}
-	for _, target := range targets {
-		known, ok := LookupTarget(target.Context, target.Surface)
-		if !ok || known.ID != target.ID {
-			return Advice{}, fmt.Errorf("unsupported naming target %q", target.ID)
-		}
+	if err := validateTargets(targets); err != nil {
+		return Advice{}, err
 	}
 	words := strings.Fields(normalizePhrase(phrase))
 	if len(words) == 0 {
@@ -62,6 +62,47 @@ func (view *View) Advise(phrase string, targets []Target) (Advice, error) {
 		result.Notes = []string{}
 	}
 	return result, nil
+}
+
+// Generate selects one expression eligible for every target and renders it in target order.
+func (view *View) Generate(phrase string, targets []Target) ([]GeneratedName, error) {
+	if err := validateTargets(targets); err != nil {
+		return nil, err
+	}
+	words := strings.Fields(normalizePhrase(phrase))
+	if len(words) == 0 {
+		return nil, errAdviceNoExactMatch
+	}
+	selected, err := view.selectExpression(phrase, words, targets)
+	if err != nil {
+		return nil, err
+	}
+	generated := make([]GeneratedName, 0, len(targets))
+	for _, target := range targets {
+		generated = append(generated, GeneratedName{
+			Target: target.ID,
+			Name:   renderWords(selected.words, target),
+		})
+	}
+	return generated, nil
+}
+
+func validateTargets(targets []Target) error {
+	if len(targets) == 0 {
+		return errors.New("at least one naming target is required")
+	}
+	seen := make(map[string]bool, len(targets))
+	for _, target := range targets {
+		known, ok := LookupTarget(target.Context, target.Surface)
+		if !ok || known.ID != target.ID {
+			return fmt.Errorf("unsupported naming target %q", target.ID)
+		}
+		if seen[target.ID] {
+			return fmt.Errorf("repeated naming target %q", target.ID)
+		}
+		seen[target.ID] = true
+	}
+	return nil
 }
 
 func (view *View) selectExpression(phrase string, words []string, targets []Target) (expressionSelection, error) {
@@ -96,7 +137,7 @@ func (view *View) selectExpression(phrase string, words []string, targets []Targ
 	}
 	concept := view.concepts[conceptID]
 	preferences := field(concept, "preferred_expressions")
-	var firstVisible *expressionSelection
+	var visiblePreferences []expressionSelection
 	if preferences != nil {
 		for _, preference := range preferences.Content {
 			entry := view.expressions[preference.Value]
@@ -108,16 +149,18 @@ func (view *View) selectExpression(phrase string, words []string, targets []Targ
 				continue
 			}
 			candidate := expressionSelection{id: preference.Value, entry: entry, words: expanded, concept: concept, viaAlias: true}
-			if firstVisible == nil {
-				firstVisible = &candidate
-			}
+			visiblePreferences = append(visiblePreferences, candidate)
 			if targetsAllowed(entry, targets) {
 				return candidate, nil
 			}
 		}
 	}
-	if firstVisible != nil {
-		return expressionSelection{}, fmt.Errorf("no preferred expression is eligible for target %s", firstDeniedTarget([]expressionSelection{*firstVisible}, targets))
+	if len(visiblePreferences) > 0 {
+		denied := firstDeniedTarget(visiblePreferences, targets)
+		if denied == "" {
+			return expressionSelection{}, errors.New("no single visible preferred expression is eligible for all requested targets")
+		}
+		return expressionSelection{}, fmt.Errorf("no preferred expression is eligible for target %s", denied)
 	}
 	return expressionSelection{}, errors.New("concept has no visible preferred expression")
 }

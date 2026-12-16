@@ -3,6 +3,7 @@ package glossary
 import (
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -101,6 +102,56 @@ func TestAdvisePreservesExactCaseSensitiveConceptIDsBeforeAliases(t *testing.T) 
 		if err != nil || advice.Preferred != test.want {
 			t.Errorf("Advise(%q) = %+v, %v; want %q", test.phrase, advice, err, test.want)
 		}
+	}
+}
+
+func TestGenerateRendersOneEligibleExpressionInTargetOrder(t *testing.T) {
+	function, _ := LookupTarget("ts", "function")
+	route, _ := LookupTarget("api", "route")
+	sql, _ := LookupTarget("sql", "column")
+	view, err := OpenView(namingFixture, "toolbox")
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets := []Target{function, route, sql}
+	want := []GeneratedName{
+		{Target: "ts:function", Name: "getCurrentUser"},
+		{Target: "api:route", Name: "get-current-user"},
+		{Target: "sql:column", Name: "get_current_user"},
+	}
+	got, err := view.Generate("get current user", targets)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("Generate = %#v, %v; want %#v", got, err, want)
+	}
+	reversed, err := view.Generate("get current user", []Target{sql, route, function})
+	if err != nil || !reflect.DeepEqual(reversed, []GeneratedName{want[2], want[1], want[0]}) {
+		t.Fatalf("Generate with reversed targets = %#v, %v", reversed, err)
+	}
+	concept, err := view.Generate("authenticated user", targets)
+	if err != nil || !reflect.DeepEqual(concept, want) {
+		t.Fatalf("Generate concept fallback = %#v, %v; want %#v", concept, err, want)
+	}
+}
+
+func TestGenerateRejectsBarredAndNonCommonExpressions(t *testing.T) {
+	function, _ := LookupTarget("ts", "function")
+	route, _ := LookupTarget("api", "route")
+	sql, _ := LookupTarget("sql", "column")
+	view, err := OpenView(namingFixture, "toolbox")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := view.Generate("get user", []Target{function, route}); err == nil || !strings.Contains(err.Error(), route.ID) {
+		t.Fatalf("barred target error = %v; want %s", err, route.ID)
+	}
+	if _, err := view.Generate("get user", []Target{function, sql}); err == nil || !strings.Contains(err.Error(), "no single visible exact expression") {
+		t.Fatalf("non-common exact expressions error = %v", err)
+	}
+	if _, err := view.Generate("split only", []Target{function, sql}); err == nil || !strings.Contains(err.Error(), "no single visible preferred expression") {
+		t.Fatalf("non-common concept preferences error = %v", err)
+	}
+	if _, err := view.Generate("get user", []Target{function, function}); err == nil || !strings.Contains(err.Error(), "repeated") {
+		t.Fatalf("repeated target error = %v", err)
 	}
 }
 

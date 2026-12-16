@@ -1,0 +1,25 @@
+locator: cmd/gloss/automation.go
+meta:
+  architecture_notes: Shares the glossary selector and project-view loader with standalone advice, and loads one view per batch.
+  function_list:
+    - parseBatchOptions
+    - parseGenerateOptions
+    - parseTargetList
+    - readPhraseBatch
+    - runAdviceBatch
+    - runGenerate
+  import_files_list:
+    - bytes
+    - encoding/json
+    - errors
+    - flag
+    - fmt
+    - github.com/flarebyte/gh-chish-chosh-gloss/internal/glossary
+    - io
+    - strings
+    - unicode/utf8
+  language: go
+  purpose: Implements multi-surface generation and JSON batch naming advice.
+  responsibilities:
+    - Validates target lists and batch JSON input before producing output.
+    - Buffers results so a failed target or phrase leaves stdout empty.

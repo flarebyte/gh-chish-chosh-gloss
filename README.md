@@ -86,6 +86,19 @@ gh chish-chosh-gloss advise 'get user' --context ts --surface function --json
 Advice uses only the local glossary and works offline. It does not reorder
 words or infer names that are not curated in the glossary.
 
+## Generate variants and advise in batches
+
+`generate` selects one expression that is allowed for every requested target,
+then prints target and rendered name rows in the requested order. `advise-batch`
+reads one JSON array of phrases from standard input and returns one JSON advice
+object per phrase. Batch mode requires `--json`; if any item fails, it returns
+no partial results and reports the item's zero-based index.
+
+```sh
+gh chish-chosh-gloss generate 'get current user' --surfaces ts:function,api:route,sql:column
+printf '["get user", "fetch user"]\n' | gh chish-chosh-gloss advise-batch --context ts --surface function --json
+```
+
 ## Verify
 
 The CLI smoke tests use Python 3.11 or later.

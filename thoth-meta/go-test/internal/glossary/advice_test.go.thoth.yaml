@@ -7,10 +7,13 @@ meta:
     - TestAdvisePreservesTargetAndVisibilityRules
     - TestAdviseRequiresOneExpressionForEveryTarget
     - TestExpressionWordsRejectsEmptyExpandedIdentifier
+    - TestGenerateRejectsBarredAndNonCommonExpressions
+    - TestGenerateRendersOneEligibleExpressionInTargetOrder
     - equalStrings
   import_files_list:
     - errors
     - os
+    - reflect
     - strings
     - testing
   language: go

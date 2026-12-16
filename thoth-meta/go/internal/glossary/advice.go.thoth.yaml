@@ -4,6 +4,7 @@ meta:
   function_list:
     - firstDeniedTarget
     - targetsAllowed
+    - validateTargets
   import_files_list:
     - errors
     - fmt
@@ -14,6 +15,7 @@ meta:
   language: go
   method_list:
     - viewAdvise
+    - viewGenerate
     - viewadviceAlternatives
     - viewadviceNotes
     - vieweligibleVerbCounterparts
@@ -21,6 +23,7 @@ meta:
     - viewexpressionWords
     - viewhasVerbContrast
     - viewselectExpression
-  purpose: Selects a visible glossary expression and constructs offline naming advice.
+  purpose: Selects visible glossary expressions and constructs offline naming advice or rendered variants.
   responsibilities:
-    - Applies exact-expression precedence, concept preference fallback, target eligibility, alternatives, and authored rationale.
+    - Applies exact-expression precedence and concept preference fallback across one or more targets.
+    - Renders advice results, target variants, eligible alternatives, and authored rationale.

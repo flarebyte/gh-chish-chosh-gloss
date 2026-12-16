@@ -431,9 +431,9 @@ class CLITest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0)
                 self.assertEqual(result.stderr, "")
                 self.assertIn("gh chish-chosh-gloss [command]", result.stdout)
-                self.assertIn("Planned commands:", result.stdout)
                 self.assertIn("advise", result.stdout)
                 self.assertIn("advise-batch", result.stdout)
+                self.assertIn("generate", result.stdout)
 
     def test_version_matches_release_config(self):
         config = (ROOT / ".gh-flarebyte.cue").read_text(encoding="utf-8")
@@ -452,12 +452,6 @@ class CLITest(unittest.TestCase):
         self.assertEqual(result.stderr, "")
         self.assertIn("gh chish-chosh-gloss advise", result.stdout)
         self.assertIn("--context CONTEXT", result.stdout)
-
-    def test_planned_command_fails_clearly(self):
-        result = self.invoke("generate", "sample phrase")
-        self.assertEqual(result.returncode, 1)
-        self.assertEqual(result.stdout, "")
-        self.assertIn("not implemented", result.stderr)
 
     def test_advice_modes_targets_and_precedence(self):
         fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
@@ -832,6 +826,267 @@ class CLITest(unittest.TestCase):
             for args, status in invalid:
                 with self.subTest(args=args):
                     result = advise(*args, "--glossary", glossary, status=status)
+                    self.assertEqual(result.stdout, "")
+
+    def test_generate_targets_order_scope_and_failures(self):
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        with tempfile.TemporaryDirectory() as directory:
+            toolbox = Path(directory) / "toolbox"
+            other = Path(directory) / "other"
+            toolbox.mkdir()
+            other.mkdir()
+            glossary = toolbox / "glossary.yaml"
+            glossary.write_bytes(fixture.read_bytes())
+
+            def generate(*args, status=0, cwd=toolbox):
+                return self.invoke_with_status(*args, cwd=cwd, status=status)
+
+            targets = "ts:function,api:route,sql:column"
+            self.assertEqual(
+                generate(
+                    "generate",
+                    "get current user",
+                    "--surfaces",
+                    targets,
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "ts:function  getCurrentUser\napi:route    get-current-user\n"
+                "sql:column   get_current_user\n",
+            )
+            self.assertEqual(
+                generate(
+                    "generate",
+                    "get current user",
+                    "--surfaces",
+                    "sql:column,ts:function,api:route",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "sql:column   get_current_user\nts:function  getCurrentUser\n"
+                "api:route    get-current-user\n",
+            )
+            self.assertEqual(
+                generate(
+                    "generate",
+                    "authenticated user",
+                    "--surfaces",
+                    targets,
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "ts:function  getCurrentUser\napi:route    get-current-user\n"
+                "sql:column   get_current_user\n",
+            )
+            blocked = generate(
+                "generate",
+                "create account",
+                "--surfaces",
+                "ts:function,api:route",
+                "--glossary",
+                glossary,
+                status=1,
+            )
+            self.assertIn("api:route", blocked.stderr)
+            scoped_out = generate(
+                "generate",
+                "get secret",
+                "--surfaces",
+                "ts:function",
+                "--glossary",
+                glossary,
+                status=1,
+            )
+            self.assertNotIn("get_secret", scoped_out.stderr)
+            self.assertEqual(
+                generate(
+                    "generate",
+                    "get secret",
+                    "--surfaces",
+                    "ts:function",
+                    "--project",
+                    "other",
+                    "--glossary",
+                    glossary,
+                    cwd=toolbox,
+                ).stdout,
+                "ts:function  getSecret\n",
+            )
+            no_common = generate(
+                "generate",
+                "split only",
+                "--surfaces",
+                "ts:function,sql:column",
+                "--glossary",
+                glossary,
+                status=1,
+            )
+            self.assertIn("no single visible preferred expression", no_common.stderr)
+            self.assertEqual(no_common.stdout, "")
+            for surfaces in (
+                "",
+                "ts:function,",
+                ",ts:function",
+                "ts:function,ts:function",
+                "ts:unknown",
+                "TS:function",
+                "ts:function:extra",
+            ):
+                with self.subTest(surfaces=surfaces):
+                    result = generate(
+                        "generate",
+                        "get current user",
+                        "--surfaces",
+                        surfaces,
+                        "--glossary",
+                        glossary,
+                        status=2,
+                    )
+                    self.assertEqual(result.stdout, "")
+            for args in (
+                ("generate", "get user"),
+                ("generate", "get user", "--surfaces", "ts:function", "extra"),
+                (
+                    "generate",
+                    "get user",
+                    "--surfaces",
+                    "ts:function",
+                    "--surfaces",
+                    "api:route",
+                ),
+                (
+                    "generate",
+                    "get user",
+                    "--surfaces",
+                    "ts:function",
+                    "--topic",
+                    "tooling",
+                ),
+            ):
+                with self.subTest(args=args):
+                    result = generate(*args, "--glossary", glossary, status=2)
+                    self.assertEqual(result.stdout, "")
+
+    def test_advise_batch_json_order_empty_and_errors(self):
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "toolbox"
+            project.mkdir()
+            glossary = project / "glossary.yaml"
+            glossary.write_bytes(fixture.read_bytes())
+
+            def batch(payload, *args, status=0):
+                result = self.invoke(
+                    "advise-batch",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--json",
+                    *args,
+                    "--glossary",
+                    glossary,
+                    cwd=project,
+                    entry=payload,
+                )
+                self.assertEqual(result.returncode, status, result.stderr)
+                if status:
+                    self.assertEqual(result.stdout, "")
+                else:
+                    self.assertEqual(result.stderr, "")
+                return result
+
+            payload = '["get user", "fetch user", "get user"]'
+            result = batch(payload)
+            self.assertTrue(result.stdout.endswith("\n"))
+            actual = json.loads(result.stdout)
+            expected = [
+                json.loads(
+                    self.invoke_with_status(
+                        "advise",
+                        phrase,
+                        "--context",
+                        "ts",
+                        "--surface",
+                        "function",
+                        "--json",
+                        "--glossary",
+                        glossary,
+                        cwd=project,
+                    ).stdout
+                )
+                for phrase in ("get user", "fetch user", "get user")
+            ]
+            self.assertEqual(actual, expected)
+            self.assertEqual(batch("[]").stdout, "[]\n")
+            scoped = json.loads(batch('["get secret"]', "--project", "other").stdout)
+            self.assertEqual(scoped[0]["preferred"], "getSecret")
+            hidden = batch('["get secret"]', status=1)
+            self.assertIn("item 0", hidden.stderr)
+
+            bad_glossary = Path(directory) / "bad.yaml"
+            bad_glossary.write_text(
+                "expressions:\n  broken: {parts: [missing], pattern: [noun], "
+                "meaning: Broken, allowed_surfaces: ['ts:function']}\n",
+                encoding="utf-8",
+            )
+            invalid_empty = self.invoke(
+                "advise-batch",
+                "--context",
+                "ts",
+                "--surface",
+                "function",
+                "--json",
+                "--glossary",
+                bad_glossary,
+                cwd=project,
+                entry="[]",
+            )
+            self.assertEqual(invalid_empty.returncode, 1, invalid_empty.stderr)
+            self.assertEqual(invalid_empty.stdout, "")
+            self.assertIn("unknown part", invalid_empty.stderr)
+
+            failure = batch('["get user", "get widget"]', status=1)
+            self.assertIn("item 1", failure.stderr)
+            self.assertEqual(failure.stdout, "")
+            for malformed in (
+                "",
+                '{"phrase":"get user"}',
+                "null",
+                '[["get user"]]',
+                '["get user", null]',
+                '["get user", 4]',
+                '["get user"] {}',
+                '["get user"] {',
+            ):
+                with self.subTest(malformed=malformed):
+                    result = batch(malformed, status=2)
+                    self.assertEqual(result.stdout, "")
+            invalid_invocations = (
+                (),
+                ("--context", "ts"),
+                ("--context", "TS", "--surface", "function"),
+                ("--context", "ts", "--surface", "function", "phrase"),
+                (
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--format",
+                    "explicit",
+                ),
+            )
+            for args in invalid_invocations:
+                with self.subTest(args=args):
+                    result = self.invoke(
+                        "advise-batch",
+                        *args,
+                        "--glossary",
+                        glossary,
+                        cwd=project,
+                        entry=payload,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stderr)
                     self.assertEqual(result.stdout, "")
 
     def test_unknown_command(self):
