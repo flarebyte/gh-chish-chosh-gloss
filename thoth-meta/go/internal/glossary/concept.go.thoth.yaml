@@ -1,0 +1,17 @@
+locator: internal/glossary/concept.go
+meta:
+  architecture_notes: Operates on validated view data and does not read files or print command output.
+  function_list:
+    - matchesTopic
+    - normalizePhrase
+  import_files_list:
+    - errors
+    - go.yaml.in/yaml/v3
+    - strings
+  language: go
+  method_list:
+    - viewExplain
+    - viewResolve
+  purpose: Resolves visible concepts and returns their definitions and preferred expressions.
+  responsibilities:
+    - Applies topic filtering and normalized alias matching to project-scoped views.

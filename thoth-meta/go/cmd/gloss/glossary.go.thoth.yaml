@@ -1,0 +1,18 @@
+locator: cmd/gloss/glossary.go
+meta:
+  architecture_notes: The command layer handles user input while persistence and validation remain in internal/glossary.
+  function_list:
+    - glossaryHelp
+    - runGlossary
+  import_files_list:
+    - errors
+    - flag
+    - fmt
+    - github.com/flarebyte/gh-chish-chosh-gloss/internal/glossary
+    - io
+    - strings
+    - unicode
+  language: go
+  purpose: Implements command-line parsing for glossary maintenance operations.
+  responsibilities:
+    - Defines glossary command help, flags, argument validation, and dispatch to the glossary package.

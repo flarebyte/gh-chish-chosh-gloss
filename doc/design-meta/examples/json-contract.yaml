@@ -26,6 +26,12 @@ first_milestone:
       1: Glossary or lookup failure, including an unresolvable batch item.
       2: Invalid invocation or malformed batch input, including a non-string array item.
 
+glossary_maintenance:
+  input: Create and update with --input-format json accept exactly one JSON object on stdin. The positional kind and ID identify the entry. The object contains only its fields.
+  output: Get with --json emits the entry fields as one JSON object. List with --json emits a lexically sorted array of IDs for the selected kind or an empty array when there are no matches.
+  parity: JSON and YAML inputs use the same entry fields, validation and reference checks. The glossary file remains YAML.
+  errors: Return exit 2 for invalid JSON syntax, duplicate object keys, a non-object root or extra input after the object. Return exit 1 if the edit violates the glossary contract. Write diagnostics to stderr, leave stdout empty and preserve the file on failure.
+
 later_semantic_trial:
   proposed_command: gh gloss search --semantic --json
   output: Ranked expression matches for the original input phrase.

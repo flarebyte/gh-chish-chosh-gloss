@@ -1,7 +1,7 @@
 shared_steps:
   load_glossary: Read and parse the selected glossary using the agreed discovery rules.
   visible_entries: Select the active project and apply project scope before lookup. Apply any supported topic filter before ranking.
-  exact_advice: Tokenize in the given order, match glossary patterns, and validate allowed surfaces. On no exact expression match resolve a concept ID or alias and select its first eligible preferred expression.
+  exact_advice: Tokenize in the given order, match glossary patterns, and validate allowed surfaces. On no exact expression match resolve a visible concept ID or alias and select its first eligible preferred expression. Report a no-match diagnostic if neither path yields an eligible expression.
   alias_lookup: Try an exact visible concept ID before a normalized alias. Return a unique match, report ambiguity, or report no match.
   semantic_lookup: If enabled for the command, embed the query and compare only with cached vectors for eligible entries. Return ranked glossary candidates. Return an empty result when no eligible match reaches the threshold. For an unavailable backend report a diagnostic and fail the explicit semantic request.
   output: Render command results from glossary data. Keep machine-readable stdout separate from diagnostics.
@@ -29,11 +29,11 @@ flows:
 
   generate-surfaces:
     steps:
-      - Resolve the source expression and validate each requested target.
-      - Render the same expression through each eligible surface renderer.
-      - Report any target that cannot be rendered.
+      - Select one expression eligible for every requested target.
+      - Render the same expression for each target and emit all variants together.
+      - If a target is ineligible, identify it on stderr and leave stdout empty.
     embeddings: Overkill. This command maps a known expression across surfaces.
-    feasibility: Requires a renderer for each target and a decision on partial output.
+    feasibility: Requires a renderer for each target and validation of all targets before writing output.
 
   resolve-alias:
     steps:

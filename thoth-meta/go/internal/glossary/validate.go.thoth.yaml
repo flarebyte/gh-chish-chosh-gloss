@@ -1,0 +1,15 @@
+locator: internal/glossary/validate.go
+meta:
+  architecture_notes: Validation is shared by reads and mutations so invalid documents are not exposed or published.
+  function_list:
+    - validate
+    - validateEntry
+    - validateList
+  import_files_list:
+    - fmt
+    - go.yaml.in/yaml/v3
+    - slices
+  language: go
+  purpose: Validates glossary categories, entry fields, references, and values.
+  responsibilities:
+    - Checks required fields, allowed fields, entry IDs, lists, and cross-entry references.

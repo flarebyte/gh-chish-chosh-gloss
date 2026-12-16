@@ -1,0 +1,21 @@
+locator: cmd/gloss/options.go
+meta:
+  architecture_notes: Command-specific parsers enable only their supported flags while reusing common argument handling.
+  function_list:
+    - openProjectView
+    - parseCommandOptions
+    - reportCommandError
+  import_files_list:
+    - errors
+    - flag
+    - fmt
+    - github.com/flarebyte/gh-chish-chosh-gloss/internal/glossary
+    - io
+    - os
+    - path/filepath
+    - strings
+    - unicode
+  language: go
+  purpose: Shares option parsing and project-view loading across glossary inspection and lookup commands.
+  responsibilities:
+    - Parses common path and project options, applies the default project ID, and reports command errors.

@@ -1,0 +1,30 @@
+locator: internal/semantic/ollama.go
+meta:
+  architecture_notes: Restricts requests to HTTP loopback, bounds payloads and duration, disables proxies and redirects, and validates model identity and embedding responses.
+  function_list:
+    - NewOllamaClient
+    - decodeOneJSON
+    - isTimeout
+  import_files_list:
+    - bytes
+    - context
+    - encoding/json
+    - errors
+    - fmt
+    - io
+    - math
+    - net
+    - net/http
+    - net/url
+    - strconv
+    - strings
+    - time
+    - unicode/utf8
+  language: go
+  method_list:
+    - ollamaClientDigest
+    - ollamaClientEmbed
+    - ollamaClientrequest
+  purpose: Communicates with the locally installed Ollama embedding model.
+  responsibilities:
+    - Reads the installed model digest and requests validated embedding vectors without downloading models or exposing backend response bodies.

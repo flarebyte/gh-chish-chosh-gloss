@@ -1,0 +1,13 @@
+locator: cmd/gloss/automation_test.go
+meta:
+  function_list:
+    - TestParseBatchOptions
+    - TestParseGenerateOptions
+    - TestParseTargetList
+    - TestReadPhraseBatch
+  import_files_list:
+    - github.com/flarebyte/gh-chish-chosh-gloss/internal/glossary
+    - reflect
+    - strings
+    - testing
+  language: go

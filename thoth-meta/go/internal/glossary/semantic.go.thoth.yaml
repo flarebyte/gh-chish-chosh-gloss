@@ -1,0 +1,12 @@
+locator: internal/glossary/semantic.go
+meta:
+  architecture_notes: Projects only already validated, visible expression entries into stable ID-ordered semantic documents without writing to the glossary.
+  function_list: []
+  import_files_list:
+    - sort
+  language: go
+  method_list:
+    - viewSemanticExpressions
+  purpose: Exposes authored expression text for semantic retrieval.
+  responsibilities:
+    - Returns expression IDs, expanded words, and meanings after project visibility and optional deprecated-only filtering.

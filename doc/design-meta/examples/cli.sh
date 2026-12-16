@@ -53,3 +53,33 @@ gh gloss resolve "runner" --topic tooling
 # Expected match: task_runner
 gh gloss explain task_runner --topic tooling
 # Expected definition: Tool that runs a project task.
+
+# Implemented maintenance commands. These examples use an isolated fixture.
+maintenance_dir=$(mktemp -d)
+maintenance_glossary="$maintenance_dir/glossary.yaml"
+
+# Add an essential project term. The first create may initialize the file.
+gh gloss glossary create --glossary "$maintenance_glossary" atom user <<'YAML'
+kind: noun
+meaning: Person using the product.
+YAML
+
+# List atom IDs and read the YAML fields for a single entry.
+gh gloss glossary list --glossary "$maintenance_glossary" atom
+# Expected stdout: user
+gh gloss glossary get --glossary "$maintenance_glossary" atom user
+# JSON output for scripts uses the same glossary file.
+gh gloss glossary list --glossary "$maintenance_glossary" --json atom
+# Expected stdout: ["user"]
+gh gloss glossary get --glossary "$maintenance_glossary" --json atom user
+# Expected stdout: {"kind":"noun","meaning":"Person using the product."}
+
+# Revise the complete entry while keeping its ID stable.
+gh gloss glossary update --glossary "$maintenance_glossary" --input-format json atom user <<'JSON'
+{"kind":"noun","meaning":"Person with access to the product."}
+JSON
+
+# Remove an unreferenced entry and validate the resulting glossary.
+gh gloss glossary delete --glossary "$maintenance_glossary" atom user
+gh gloss validate --glossary "$maintenance_glossary"
+# Expected exit status: 0. A referenced entry would be retained with a diagnostic.

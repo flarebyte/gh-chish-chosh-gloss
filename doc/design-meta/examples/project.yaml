@@ -20,12 +20,17 @@ glossary_behavior: >-
   renderers turn a structured expression into names appropriate for functions, routes and
   database columns.
 
+curation: >-
+  Curate essential project terms and naming distinctions. The first advice milestone uses
+  eligible local glossary expressions and reports a no-match diagnostic for uncovered names.
+  The glossary coverage decision describes the later opt-in composition pilot.
+
 project_scope:
   - >-
-    On each command, use the current working directory’s basename as the default project ID. For
+    For commands that filter by project, use the current working directory’s basename as the default project ID. For
     example, running in /work/chish-chosh-gloss selects chish-chosh-gloss. An explicit --project
-    <id> overrides that selection. Compare IDs exactly and case-sensitively. Commands select one
-    active project per invocation. Entries can belong to several projects.
+    <id> overrides that selection. Compare IDs exactly and case-sensitively. Each filtering
+    command selects one active project per invocation. Entries can belong to several projects.
   - >-
     Maintainers can add projects: [chish-chosh-gloss, another-project] or global: true directly
     to an existing atom or concept. A declaration may use either a nonempty list of unique,

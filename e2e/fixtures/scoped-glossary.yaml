@@ -1,0 +1,31 @@
+atoms:
+  user: {kind: noun, meaning: Person using the service, global: true}
+  current: {kind: adjective, meaning: Active in this session, projects: [toolbox]}
+  member: {kind: noun, meaning: Service member, topics: [tooling]}
+compounds:
+  current_user: {parts: [current, user], meaning: Signed-in user}
+expressions:
+  user: {parts: [user], pattern: [noun], meaning: A user, allowed_surfaces: ["ts:function"]}
+  current_user:
+    parts: [current_user]
+    pattern: [compound]
+    meaning: User in the active session
+    allowed_surfaces: ["ts:function"]
+  member: {parts: [member], pattern: [noun], meaning: A member, allowed_surfaces: ["ts:function"]}
+concepts:
+  current_user:
+    meaning: The authenticated user.
+    aliases: [authenticated user]
+    preferred_expressions: [current_user, member, user]
+  task_runner:
+    meaning: Tool that runs a project task.
+    aliases: [runner]
+    topics: [tooling]
+    projects: [toolbox]
+  job_runner:
+    meaning: Product component that runs queued jobs.
+    aliases: [runner, current_user]
+    topics: [product]
+  legacy_user:
+    meaning: A deprecated concept.
+    deprecated: true

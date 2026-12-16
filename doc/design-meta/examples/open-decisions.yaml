@@ -1,1 +1,6 @@
-open_decisions: []
+open_decisions:
+  - id: glossary-maintenance-interface
+    status: Open
+    current_workflow: Use single-entry commands for individual changes or edit YAML and run validate for coordinated changes.
+    question: Do maintainers encounter enough friction with coordinated edits to need a dedicated CLI workflow?
+    revisit_when: Maintainers report repeated problems reviewing or validating changes across dependent entries.

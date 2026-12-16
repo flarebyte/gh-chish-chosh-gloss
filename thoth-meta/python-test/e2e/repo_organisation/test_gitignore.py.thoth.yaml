@@ -1,0 +1,14 @@
+locator: e2e/repo_organisation/test_gitignore.py
+meta:
+  class_list:
+    - GitignoreTest
+  function_list: []
+  import_files_list:
+    - .
+    - subprocess
+    - unittest
+  language: python
+  method_list:
+    - GitignoreTest.test_gitignore_covers_common_go_extension_artifacts
+  testcase_titles_list:
+    - GitignoreTest.test_gitignore_covers_common_go_extension_artifacts

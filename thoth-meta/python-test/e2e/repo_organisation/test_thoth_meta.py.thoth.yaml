@@ -1,0 +1,21 @@
+locator: e2e/repo_organisation/test_thoth_meta.py
+meta:
+  class_list:
+    - ThothMetaTest
+  function_list: []
+  import_files_list:
+    - .
+    - re
+    - subprocess
+    - unittest
+  language: python
+  method_list:
+    - ThothMetaTest.test_go_metadata_count_matches_source_count
+    - ThothMetaTest.test_metadata_and_pipeline_files_exist
+    - ThothMetaTest.test_source_metadata_has_required_annotations
+    - ThothMetaTest.test_sync_maps_pipelines_from_reserve
+  testcase_titles_list:
+    - ThothMetaTest.test_go_metadata_count_matches_source_count
+    - ThothMetaTest.test_metadata_and_pipeline_files_exist
+    - ThothMetaTest.test_source_metadata_has_required_annotations
+    - ThothMetaTest.test_sync_maps_pipelines_from_reserve

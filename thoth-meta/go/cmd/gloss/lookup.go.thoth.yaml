@@ -1,0 +1,18 @@
+locator: cmd/gloss/lookup.go
+meta:
+  architecture_notes: Lookup selection and glossary validation are delegated to the internal glossary view API.
+  function_list:
+    - parseLookupOptions
+    - runLookup
+    - writeLookup
+  import_files_list:
+    - errors
+    - flag
+    - fmt
+    - github.com/flarebyte/gh-chish-chosh-gloss/internal/glossary
+    - io
+    - strings
+  language: go
+  purpose: Implements resolve and explain command argument handling and output.
+  responsibilities:
+    - Parses lookup options and formats concept resolution and explanation results.

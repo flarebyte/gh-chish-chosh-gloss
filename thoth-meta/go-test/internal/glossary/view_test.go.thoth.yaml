@@ -1,0 +1,14 @@
+locator: internal/glossary/view_test.go
+meta:
+  function_list:
+    - TestExplain
+    - TestOpenViewValidatesBeforeFiltering
+    - TestResolve
+  import_files_list:
+    - errors
+    - os
+    - path/filepath
+    - reflect
+    - strings
+    - testing
+  language: go

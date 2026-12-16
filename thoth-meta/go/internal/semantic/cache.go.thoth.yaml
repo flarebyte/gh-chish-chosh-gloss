@@ -1,0 +1,31 @@
+locator: internal/semantic/cache.go
+meta:
+  architecture_notes: File entries are keyed by full model digest, dimensions, preprocessing version, and exact embedding text; atomic private-permission writes protect local cache integrity.
+  function_list:
+    - DefaultCacheRoot
+    - NewFileCache
+    - NewMemoryCache
+    - cacheIdentity
+    - hashText
+  import_files_list:
+    - bytes
+    - crypto/sha256
+    - encoding/hex
+    - encoding/json
+    - errors
+    - io
+    - os
+    - path/filepath
+    - strconv
+    - strings
+    - sync
+  language: go
+  method_list:
+    - fileCacheGet
+    - fileCachePut
+    - fileCachepath
+    - memoryCacheGet
+    - memoryCachePut
+  purpose: Caches validated embedding vectors locally for repeat semantic searches.
+  responsibilities:
+    - Provides disk and in-memory vector caches with strict identity keys, vector validation, and atomic persistence.

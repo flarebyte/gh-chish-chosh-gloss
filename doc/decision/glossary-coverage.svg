@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 382" role="img" aria-labelledby="title description">
+  <title id="title">Glossary coverage and naming advice</title>
+  <desc id="description">Strict curated advice is the provisional default, with an overall Seer score of 0.836. Curated advice with local composition scores 0.754 and leads for interactive naming. An exhaustive local glossary scores 0.164. Circle area represents overall score. Glossary management, interactive naming and agent batches each have one third of the overall weight. Maintenance effort, usefulness and operational feasibility each have one third of the weight within every scenario. Scores are qualitative estimates.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #182740; }
+    .title { font-size: 30px; font-weight: 700; }
+    .heading { font-size: 20px; font-weight: 700; }
+    .body { font-size: 16px; }
+    .note { font-size: 15px; fill: #405578; }
+  </style>
+  <rect width="900" height="382" rx="22" fill="#f3f6fc"/>
+  <text x="32" y="52" class="title">Glossary coverage and naming advice</text>
+
+  <path d="M450 70v20m0 0H166v22m284-22v22m0-22h284v22" fill="none" stroke="#a4b3cb" stroke-width="2"/>
+  <circle cx="450" cy="90" r="5" fill="#64799a"/>
+
+  <rect x="32" y="112" width="268" height="116" rx="15" fill="#e0f2e9"/>
+  <text x="50" y="147" class="heading">Curated + strict advice</text>
+  <text x="50" y="178" class="body">Start here for local naming</text>
+  <text x="50" y="203" class="body">and unattended agents</text>
+
+  <rect x="316" y="112" width="268" height="116" rx="15" fill="#fff"/>
+  <text x="334" y="147" class="heading">Curated + composition</text>
+  <text x="334" y="178" class="body">Pilot ordinary word gaps</text>
+  <text x="334" y="203" class="body">Leads for interactive naming</text>
+
+  <rect x="600" y="112" width="268" height="116" rx="15" fill="#fff"/>
+  <text x="618" y="147" class="heading">Exhaustive glossary</text>
+  <text x="618" y="178" class="body">Govern every name component</text>
+  <text x="618" y="203" class="body">Highest curation effort</text>
+
+  <circle cx="72" cy="264" r="21.95" fill="#3b977b"/>
+  <text x="106" y="270" class="body">0.836 overall</text>
+  <circle cx="356" cy="264" r="20.84" fill="#64799a"/>
+  <text x="390" y="270" class="body">0.754 overall</text>
+  <circle cx="640" cy="264" r="9.71" fill="#64799a"/>
+  <text x="674" y="270" class="body">0.164 overall</text>
+
+  <text x="32" y="310" class="note">Equal scenario weights (⅓ each) · Glossary management, interactive naming, agent batches</text>
+  <text x="32" y="333" class="note">Equal criteria weights (⅓ each) · Maintenance effort, usefulness, operational feasibility</text>
+  <text x="32" y="356" class="note">Circle area represents the overall Seer score. Scores are qualitative estimates.</text>
+</svg>

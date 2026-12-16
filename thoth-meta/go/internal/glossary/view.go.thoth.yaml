@@ -1,0 +1,17 @@
+locator: internal/glossary/view.go
+meta:
+  architecture_notes: Produces the shared in-memory boundary consumed by inspection and concept lookup.
+  function_list:
+    - OpenView
+    - containsValue
+    - inProject
+    - partsVisible
+    - selectEntries
+  import_files_list:
+    - fmt
+    - go.yaml.in/yaml/v3
+    - slices
+  language: go
+  purpose: Builds a project-visible view of atoms, compounds, expressions, and concepts.
+  responsibilities:
+    - Validates the glossary and selects entries whose project and component visibility rules pass.

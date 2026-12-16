@@ -8,3 +8,4 @@ automate,Script or AI agent,Consume structured advice and submit batches,First m
 semantic,Developer,Find relevant glossary expressions for a phrase without an exact match,Later,naming.semantic
 scope,Glossary maintainer,Reuse a glossary across projects while controlling which atoms and concepts each project can see,First milestone,glossary.scope
 topic-lookup,Developer,Resolve a phrase or explain a concept in a topic such as tooling,First milestone,glossary.topics
+maintain,Glossary maintainer,"Add, inspect, revise and remove essential vocabulary in a selected glossary",Implemented,glossary

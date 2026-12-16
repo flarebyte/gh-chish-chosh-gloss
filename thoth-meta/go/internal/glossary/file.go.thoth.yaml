@@ -1,0 +1,22 @@
+locator: internal/glossary/file.go
+meta:
+  architecture_notes: Coordinates file locking and persistence while delegating schema rules to document and validation helpers.
+  function_list:
+    - Change
+    - Read
+    - encode
+    - loadValidated
+    - replace
+  import_files_list:
+    - encoding/json
+    - errors
+    - fmt
+    - go.yaml.in/yaml/v3
+    - io
+    - os
+    - path/filepath
+    - slices
+  language: go
+  purpose: Reads validated glossary data and safely applies entry mutations.
+  responsibilities:
+    - Implements read, create, update, and delete operations with validation and atomic replacement.

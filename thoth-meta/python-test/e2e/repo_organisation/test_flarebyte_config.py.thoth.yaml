@@ -1,0 +1,14 @@
+locator: e2e/repo_organisation/test_flarebyte_config.py
+meta:
+  class_list:
+    - FlarebyteConfigTest
+  function_list: []
+  import_files_list:
+    - .
+    - re
+    - unittest
+  language: python
+  method_list:
+    - FlarebyteConfigTest.test_config_has_required_go_extension_settings
+  testcase_titles_list:
+    - FlarebyteConfigTest.test_config_has_required_go_extension_settings

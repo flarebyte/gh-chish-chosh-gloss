@@ -1,0 +1,9 @@
+locator: internal/glossary/render_test.go
+meta:
+  function_list:
+    - TestRenderWords
+    - TestSplitIdentifier
+  import_files_list:
+    - reflect
+    - testing
+  language: go

@@ -31,3 +31,8 @@ go.work.sum
 # .idea/
 # .vscode/
 /.gh-corkboard/
+/gh-chish-chosh-gloss
+/build/
+/temp/
+__pycache__/
+*.pyc

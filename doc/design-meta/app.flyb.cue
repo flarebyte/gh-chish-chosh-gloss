@@ -25,7 +25,7 @@ reports: [{
 notes: [
 	{name: "acceptance", title: "Acceptance criteria", filepath: "examples/acceptance.csv"} & #Table,
 	{name: "atoms", title: "Draft atoms", filepath: "examples/atom.yaml"},
-	{name: "cli", title: "First milestone CLI commands", filepath: "examples/cli.sh"},
+	{name: "cli", title: "First milestone examples and implemented maintenance commands", filepath: "examples/cli.sh"},
 	{name: "cli-usecases", title: "CLI use cases and edge cases", filepath: "examples/cli-usecases.csv"} & #Table,
 	{name: "cli-flows", title: "CLI pseudocode and embedding feasibility", filepath: "examples/cli-flows.yaml"},
 	{

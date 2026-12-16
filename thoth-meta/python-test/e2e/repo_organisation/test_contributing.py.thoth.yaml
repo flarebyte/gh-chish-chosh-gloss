@@ -1,0 +1,13 @@
+locator: e2e/repo_organisation/test_contributing.py
+meta:
+  class_list:
+    - ContributingTest
+  function_list: []
+  import_files_list:
+    - .
+    - unittest
+  language: python
+  method_list:
+    - ContributingTest.test_contributing_guide_explains_how_to_verify_changes
+  testcase_titles_list:
+    - ContributingTest.test_contributing_guide_explains_how_to_verify_changes

@@ -1,0 +1,14 @@
+locator: e2e/repo_organisation/test_technical_design.py
+meta:
+  class_list:
+    - TechnicalDesignTest
+  function_list: []
+  import_files_list:
+    - .
+    - re
+    - unittest
+  language: python
+  method_list:
+    - TechnicalDesignTest.test_technical_design_is_discoverable
+  testcase_titles_list:
+    - TechnicalDesignTest.test_technical_design_is_discoverable

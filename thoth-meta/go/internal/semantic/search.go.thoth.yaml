@@ -1,0 +1,32 @@
+locator: internal/semantic/search.go
+meta:
+  architecture_notes: Uses deterministic cosine ranking with explicit score threshold, ID tie-breaking, bounded embedding batches, model digest revalidation, and staged cache publication.
+  function_list:
+    - DefaultConfig
+    - QueryInput
+    - Search
+    - ValidateVector
+    - clampCosine
+    - dot
+    - unitVector
+    - validDigest
+    - validateBatch
+    - validateConfig
+    - vectorNorm
+  import_files_list:
+    - context
+    - crypto/sha256
+    - encoding/hex
+    - errors
+    - fmt
+    - math
+    - sort
+    - strings
+  language: go
+  method_list:
+    - backendErrorError
+    - backendErrorUnwrap
+    - documentInput
+  purpose: Ranks visible glossary expression documents against a semantic query.
+  responsibilities:
+    - Applies stable input templates, validated cache reuse, vector validation, cosine similarity, thresholding, and top-five result ordering.

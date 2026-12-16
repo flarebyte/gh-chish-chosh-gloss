@@ -1,0 +1,20 @@
+locator: internal/glossary/inspection.go
+meta:
+  architecture_notes: Inspects the in-memory view without mutating the selected glossary or creating a search index.
+  function_list:
+    - containsNormalized
+    - containsNormalizedID
+    - isDeprecated
+    - matchesEntry
+  import_files_list:
+    - go.yaml.in/yaml/v3
+    - sort
+    - strings
+  language: go
+  method_list:
+    - viewCounts
+    - viewSearch
+    - viewcollections
+  purpose: Counts and searches glossary entries visible in a validated project view.
+  responsibilities:
+    - Counts visible kinds and deprecated entries, and returns deterministic lexical matches over IDs, aliases, and meanings.

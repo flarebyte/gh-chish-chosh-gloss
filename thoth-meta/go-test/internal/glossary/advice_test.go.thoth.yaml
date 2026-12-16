@@ -1,0 +1,19 @@
+locator: internal/glossary/advice_test.go
+meta:
+  function_list:
+    - TestAdviseExactAndConceptFallback
+    - TestAdviseMissingRestrictedAndTargetSpecificPreferences
+    - TestAdvisePreservesExactCaseSensitiveConceptIDsBeforeAliases
+    - TestAdvisePreservesTargetAndVisibilityRules
+    - TestAdviseRequiresOneExpressionForEveryTarget
+    - TestExpressionWordsRejectsEmptyExpandedIdentifier
+    - TestGenerateRejectsBarredAndNonCommonExpressions
+    - TestGenerateRendersOneEligibleExpressionInTargetOrder
+    - equalStrings
+  import_files_list:
+    - errors
+    - os
+    - reflect
+    - strings
+    - testing
+  language: go

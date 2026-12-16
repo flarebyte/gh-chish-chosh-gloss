@@ -1,0 +1,15 @@
+locator: e2e/repo_organisation/test_github_workflows.py
+meta:
+  class_list:
+    - GitHubWorkflowsTest
+  function_list: []
+  import_files_list:
+    - .
+    - re
+    - textwrap
+    - unittest
+  language: python
+  method_list:
+    - GitHubWorkflowsTest.test_ci_and_release_have_expected_triggers
+  testcase_titles_list:
+    - GitHubWorkflowsTest.test_ci_and_release_have_expected_triggers

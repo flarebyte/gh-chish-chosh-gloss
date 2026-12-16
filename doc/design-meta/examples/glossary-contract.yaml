@@ -5,10 +5,10 @@ discovery:
   override: --glossary <path>
   rules:
     - Load one file. Resolve a relative override against the invocation directory.
-    - Use the invocation directory basename as the active project unless --project supplies an ID.
+    - For project-filtered commands, use the invocation directory basename as the active project unless --project supplies an ID.
     - Selecting a glossary file leaves the active project unchanged.
     - Nested directories use the same rule. Use explicit flags when the glossary or project lives elsewhere.
-    - A missing file fails with a diagnostic naming the attempted path.
+    - A missing file fails with a diagnostic naming the attempted path. The first successful glossary create can initialize it.
 
 schema:
   document: One YAML document containing a mapping.
@@ -41,6 +41,19 @@ diagnostics:
     0: Successful command, including a search with zero matches.
     1: Glossary load or validation failure, or a command that cannot produce its required result.
     2: Invalid command usage, such as an unknown flag or a missing required argument.
+
+maintenance:
+  status: Implemented single-entry maintenance. See cli.sh for examples.
+  entry_identity: Each entry is addressed by its kind and existing case-sensitive ID.
+  read_scope: Maintainers can inspect all records in the selected file, including scoped and deprecated entries.
+  storage: The selected glossary file always uses YAML, regardless of the CLI payload format.
+  input: Create and update read one entry mapping from stdin. Use --input-format json for a JSON object. YAML is the default and may be selected with --input-format yaml. Update replaces the fields and preserves the ID.
+  output: Get emits an entry mapping and list emits one ID per line by default. Use --json for an entry object or an array of IDs. Successful mutations leave stdout empty.
+  invariants:
+    - Preserve unrelated entries. Creating a duplicate or updating a missing entry fails.
+    - Validate the resulting document before publishing the edit. A rejected edit leaves the original file intact.
+    - Reject removal while any surviving glossary entry refers to the target. Report the reference and let the maintainer decide how to resolve it.
+    - Maintainers can mark a term deprecated when it needs to remain available for review or migration.
 
 deferred:
   - Multiple glossary sources and merge precedence.

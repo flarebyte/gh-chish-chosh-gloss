@@ -1,0 +1,16 @@
+locator: cmd/gloss/inspection.go
+meta:
+  architecture_notes: Uses the validated project view and keeps usage errors separate from glossary read failures.
+  function_list:
+    - parseInspectionOptions
+    - runInspection
+  import_files_list:
+    - errors
+    - flag
+    - fmt
+    - io
+    - strings
+  language: go
+  purpose: Implements command-line parsing and output for visible glossary stats and lexical search.
+  responsibilities:
+    - Selects the active project and glossary file, validates arguments, and formats inspection results.

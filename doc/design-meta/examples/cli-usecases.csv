@@ -25,3 +25,13 @@ resolve-topic,normal,"gh gloss resolve ""runner"" --topic tooling",Visible tooli
 resolve-topic-edge,edge,"gh gloss resolve ""runner"" --topic tooling",With the normal setup unless specified: Run from a project where the tooling concept is restricted but the product concept remains visible.,Return no visible tooling match and omit both concepts from alternatives.,glossary.topics
 explain-topic,normal,gh gloss explain task_runner --topic tooling,The visible task_runner concept is tagged tooling.,Show its definition.,glossary.topics
 explain-topic-edge,edge,gh gloss explain task_runner --topic tooling,With the normal setup unless specified: Run with --topic product instead of --topic tooling.,Return no visible match under product and omit the tooling definition.,glossary.topics
+glossary-create,normal,gh gloss glossary create atom user,Supply an entry mapping on stdin and use a scratch glossary.,Store the entry under atoms.user. Report a duplicate ID without replacing the entry.,glossary
+glossary-list,normal,gh gloss glossary list atom,The glossary contains atoms scoped to several projects.,Print the atom IDs including scoped and deprecated entries.,glossary
+glossary-get,normal,gh gloss glossary get atom user,The glossary contains an atom with the exact ID user.,Print its entry mapping as YAML. Report an absent ID on stderr.,glossary
+glossary-update,normal,gh gloss glossary update atom user,Supply the complete replacement mapping on stdin.,Replace the fields while preserving the ID. Reject an invalid result without changing the file.,glossary
+glossary-delete,normal,gh gloss glossary delete atom user,No other entry refers to the atom.,Remove the atom and keep the other entries.,glossary
+glossary-delete-referenced,edge,gh gloss glossary delete atom user,An expression in the glossary refers to the atom.,Exit 1 and identify the dependent entry. Leave the file intact.,glossary
+glossary-update-json,normal,gh gloss glossary update --input-format json atom user,Supply one JSON object with the complete entry fields on stdin.,Replace the entry and persist the glossary as YAML.,glossary
+glossary-json-invalid,edge,gh gloss glossary create --input-format json atom user,Supply malformed JSON or more than one object.,Exit 2 with a diagnostic and preserve the glossary file.,glossary
+glossary-get-json,normal,gh gloss glossary get --json atom user,The requested entry exists.,Print one JSON object containing the entry fields.,glossary
+glossary-list-json,normal,gh gloss glossary list --json atom,The selected glossary has no atoms.,Print an empty JSON array.,glossary

@@ -2,14 +2,19 @@ first_milestone: Local glossary GitHub CLI extension
 
 first_milestone_scope: >-
   Build a Go extension and verify gh chish-chosh-gloss and its gh gloss alias on Apple Silicon macOS.
-  Support all invocations in cli.sh against a local YAML glossary. Include project selection
+  Support the first-milestone examples in cli.sh against a local YAML glossary. Include project selection
   from the working directory, the explicit project override, and visibility for atoms and
   concepts. Provide concise, explicit and JSON advice, multi-surface generation, batch advice,
   concept resolution and explanation with optional topic filtering, glossary counts, lexical
   search with deprecation filtering, and whole-glossary validation.
+  Advice uses eligible curated expressions and reports a diagnostic when there is no match.
+
+maintenance_baseline: >-
+  The single-entry maintenance commands and whole-file validation are implemented. Maintainers
+  can also edit YAML directly and run validate. See the maintenance examples in cli.sh.
 
 verification: >-
-  Use cli-usecases.csv for normal and edge cases for every invocation. Use acceptance.csv
+  Use the corresponding normal and edge cases in cli-usecases.csv. Use acceptance.csv
   for cross-cutting behavior, including invalid references, exact advice, project overrides,
   and visibility. Verify with CLI subprocesses and Ollama unavailable. The proposed starting
   convention is one glossary.yaml in the working directory or an explicit --glossary path.
@@ -18,4 +23,5 @@ later_milestones: >-
   Evaluate embedding-assisted search against the lexical baseline. Consider a semantic
   fallback for unresolved phrases after defining ranking, confidence and failure behavior.
   Semantic retrieval suggests existing glossary entries and applies the same visibility,
-  validation and rendering rules as the local CLI.
+  validation and rendering rules as the local CLI. Evaluate opt-in local dictionary composition
+  separately under the glossary coverage decision.

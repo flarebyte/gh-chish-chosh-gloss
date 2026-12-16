@@ -1,0 +1,29 @@
+locator: internal/glossary/advice.go
+meta:
+  architecture_notes: Uses the validated project view and never invokes a model or discloses restricted records.
+  function_list:
+    - firstDeniedTarget
+    - targetsAllowed
+    - validateTargets
+  import_files_list:
+    - errors
+    - fmt
+    - go.yaml.in/yaml/v3
+    - slices
+    - sort
+    - strings
+  language: go
+  method_list:
+    - viewAdvise
+    - viewGenerate
+    - viewadviceAlternatives
+    - viewadviceNotes
+    - vieweligibleVerbCounterparts
+    - viewexactExpressions
+    - viewexpressionWords
+    - viewhasVerbContrast
+    - viewselectExpression
+  purpose: Selects visible glossary expressions and constructs offline naming advice or rendered variants.
+  responsibilities:
+    - Applies exact-expression precedence and concept preference fallback across one or more targets.
+    - Renders advice results, target variants, eligible alternatives, and authored rationale.

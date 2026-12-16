@@ -1,0 +1,19 @@
+locator: cmd/gloss/semantic.go
+meta:
+  architecture_notes: Uses only the local Ollama-compatible embedding endpoint and a local vector cache; backend errors stop semantic search without falling back to lexical results.
+  function_list:
+    - runSemanticSearch
+    - semanticCache
+  import_files_list:
+    - context
+    - encoding/json
+    - fmt
+    - github.com/flarebyte/gh-chish-chosh-gloss/internal/glossary
+    - github.com/flarebyte/gh-chish-chosh-gloss/internal/semantic
+    - io
+    - os
+    - strings
+  language: go
+  purpose: Executes explicitly requested semantic search and emits JSON matches.
+  responsibilities:
+    - Builds the expression corpus from the project-visible glossary view, applies deprecated filtering before embedding, and returns ranked matches as JSON.
