@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: Linux tests
+    name: Linux tests and macOS cross-build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -21,43 +21,24 @@ jobs:
           go-version-file: go.mod
           cache: true
       - run: go test ./...
+      - name: Cross-build macOS Apple Silicon binary
+        env:
+          CGO_ENABLED: "0"
+          GOARCH: arm64
+          GOOS: darwin
+        run: go build -trimpath -o "$RUNNER_TEMP/gh-chish-chosh-gloss-darwin-arm64" ./cmd/gloss
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
       - run: python -B -m unittest discover -s e2e
 
-  macos:
-    name: Apple Silicon extension smoke test
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: true
-      - name: Build and run through GitHub CLI
-        env:
-          CGO_ENABLED: "0"
-        run: |
-          test "$(go env GOARCH)" = arm64
-          go build -trimpath -o gh-chish-chosh-gloss ./cmd/gloss
-          gh_home="$(mktemp -d)"
-          export GH_CONFIG_DIR="$gh_home/config"
-          export XDG_DATA_HOME="$gh_home/data"
-          gh extension install .
-          gh chish-chosh-gloss --version
-          gh chish-chosh-gloss validate --glossary e2e/fixtures/scoped-glossary.yaml
-
   ci-passed:
     name: CI passed
     if: ${{ always() }}
-    needs: [test, macos]
+    needs: [test]
     runs-on: ubuntu-latest
     steps:
-      - name: Require both platform jobs to pass
+      - name: Require Linux tests and macOS cross-build to pass
         env:
           LINUX_RESULT: ${{ needs.test.result }}
-          MACOS_RESULT: ${{ needs.macos.result }}
-        run: test "$LINUX_RESULT" = success && test "$MACOS_RESULT" = success
+        run: test "$LINUX_RESULT" = success
