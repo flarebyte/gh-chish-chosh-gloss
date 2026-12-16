@@ -1,10 +1,10 @@
 # gh-chish-chosh-gloss
 
-Chish Chosh Gloss is a GitHub CLI extension for maintaining structured glossaries, looking up project terminology, and getting glossary-backed naming advice. See the [project design](./doc/design/project.md) for the full design.
+Chish Chosh Gloss is a GitHub CLI extension that helps developers and scripts use consistent names for functions, routes, and database columns. It looks up project terms and recommends names from a curated local YAML glossary.
 
 ## Install the extension
 
-Install the published GitHub CLI extension with:
+Once a release is available, install it with the GitHub CLI. The release workflow builds binaries for Linux x86-64 and Apple Silicon macOS.
 
 ```sh
 gh extension install flarebyte/gh-chish-chosh-gloss
@@ -22,7 +22,13 @@ gh chish-chosh-gloss --help
 gh chish-chosh-gloss --version
 ```
 
-To use the shorter command from the project design, run `gh alias set gloss chish-chosh-gloss`.
+To use the shorter command, run `gh alias set gloss chish-chosh-gloss`.
+
+From a checkout, try a lookup against the bundled glossary. It prints `current_user`.
+
+```sh
+gh chish-chosh-gloss resolve 'authenticated user' --project toolbox --glossary e2e/fixtures/scoped-glossary.yaml
+```
 
 ## Maintain a glossary
 
@@ -69,8 +75,8 @@ Both commands use the current directory name as the project ID by default.
 Pass `--project ID` to select another project. Search with no matches succeeds
 with empty output.
 
-Add `--semantic --json` to rank visible expressions by local embedding
-similarity. This mode requires Ollama running on this machine with
+Add `--semantic --json` to try ranking visible expressions by local embedding
+similarity. This experimental mode requires Ollama running on this machine with
 `embeddinggemma:300m` installed; it never downloads a model or falls back to
 lexical search. It embeds expression words and authored meanings, returns at
 most five matches at similarity 0.60 or higher, and emits JSON. The first
@@ -83,11 +89,9 @@ loopback.
 gh chish-chosh-gloss search 'person signed in to the service' --semantic --json
 ```
 
-The labeled trial queries are in `e2e/fixtures/semantic-queries.json`. To
-evaluate with the configured model, run each query with the same project and
-glossary visibility as its case, record relevant-expression recall and
-top-five precision, then repeat with a fresh cache directory and the warm
-cache. Queries and glossary text are sent only to the local Ollama server.
+Queries and eligible expression text are sent to the local Ollama server.
+See the [contributor guide](CONTRIBUTING.md#evaluate-semantic-search) for the
+trial procedure.
 
 ## Get naming advice
 
@@ -119,15 +123,7 @@ gh chish-chosh-gloss generate 'get current user' --surfaces ts:function,api:rout
 printf '["get user", "fetch user"]\n' | gh chish-chosh-gloss advise-batch --context ts --surface function --json
 ```
 
-## Verify
-
-The CLI smoke tests use Python 3.11 or later.
-
-```sh
-go test ./...
-python3 -B -m unittest discover -s e2e
-```
-
 ![Chimera atop a tower of books](./doc/chish-chosh-gloss-hero.png)
 
-For development, see [contributing](CONTRIBUTING.md) and the [technical design](TECHNICAL_DESIGN.md).
+See the [contributor guide](CONTRIBUTING.md), [technical design](TECHNICAL_DESIGN.md),
+[project specification](doc/design/project.md), and [license](LICENSE).

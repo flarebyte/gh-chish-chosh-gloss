@@ -1,37 +1,48 @@
 # Technical design
 
 Chish Chosh Gloss is a local Go CLI distributed as a GitHub CLI extension. It
-reads and updates one YAML glossary file; it has no service or database
-dependency. User installation and commands are documented in the [README](README.md).
+reads and updates one YAML glossary file. Maintenance, lookup, lexical search,
+and naming advice run offline. The opt-in semantic search trial uses a local
+Ollama service. See the [README](README.md) for installation and commands.
 
 ## Components
 
-| Path                            | Responsibility                                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `cmd/gloss/`                    | Parses commands and flags, dispatches glossary maintenance and lookup, and writes output and errors. |
-| `internal/glossary/document.go` | Parses one YAML document and provides mapping and scalar helpers.                                    |
-| `internal/glossary/validate.go` | Enforces glossary entry fields, references, and allowed values.                                      |
-| `internal/glossary/file.go`     | Reads validated entries and applies create, update, and delete mutations.                            |
-| `internal/glossary/json.go`     | Converts JSON entry input to YAML nodes while detecting duplicate keys.                              |
-| `internal/glossary/view.go`     | Selects entries visible to a project and constructs lookup views.                                    |
-| `internal/glossary/concept.go`  | Resolves aliases and explains concepts from a lookup view.                                           |
-| `e2e/`                          | Exercises the CLI as a subprocess with fixtures and checks repository conventions.                   |
-| `thoth-meta/`                   | Stores source metadata used by the Go and Python test pipelines.                                     |
+| Path                                                | Responsibility                                                                                       |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `cmd/gloss/`                                        | Parses commands and flags, dispatches glossary maintenance and lookup, and writes output and errors. |
+| `internal/glossary/document.go`                     | Parses one YAML document and provides mapping and scalar helpers.                                    |
+| `internal/glossary/validate.go`                     | Enforces glossary entry fields, references, and allowed values.                                      |
+| `internal/glossary/file.go`                         | Reads validated entries and applies create, update, and delete mutations.                            |
+| `internal/glossary/json.go`                         | Converts JSON entry input to YAML nodes while detecting duplicate keys.                              |
+| `internal/glossary/view.go`                         | Selects entries visible to a project and constructs lookup views.                                    |
+| `internal/glossary/concept.go`                      | Resolves aliases and explains concepts from a lookup view.                                           |
+| `internal/glossary/advice.go` and `render.go`       | Select curated expressions and render names for supported targets.                                   |
+| `internal/glossary/inspection.go` and `semantic.go` | Count visible entries, scan lexical matches, and project expressions for semantic retrieval.         |
+| `internal/semantic/`                                | Calls local Ollama, caches expression vectors, and ranks semantic search matches.                    |
+| `e2e/`                                              | Exercises the CLI as a subprocess with fixtures and checks repository conventions.                   |
+| `thoth-meta/`                                       | Stores source metadata used by the Go and Python test pipelines.                                     |
 
 ## Data flow and contracts
 
 The command entry point in `cmd/gloss/main.go` routes maintenance commands to
-`internal/glossary` read or mutation functions and routes `resolve` and
-`explain` through a project-scoped view. The glossary package parses and
+`internal/glossary` read or mutation functions. Lookup, inspection, and advice
+work from a project view of the validated glossary. The glossary package parses and
 validates the complete document before returning data or publishing a change.
 Mutations use a sibling lock file, write a temporary file, and rename it into
 place only after validation succeeds.
 
-The YAML glossary is the persistent format. JSON is accepted only as optional
-stdin input for create and update. List and get can emit JSON. Project IDs
-default to the current directory name for lookup commands; explicit `--project`
-and optional `--topic` flags narrow selection. See the
+The YAML glossary is the persistent format. Create and update accept optional
+JSON entry input, and list and get can emit JSON. Batch advice accepts
+a JSON array and emits results only when all items succeed. Project selection
+defaults to the current directory name and can be overridden with `--project`.
+Concept lookup also supports `--topic`. See the
 [project specification](doc/design/project.md) for behavior and open decisions.
+
+Semantic search builds its expression corpus from the project view and applies
+the deprecated filter before embedding. It sends the query and uncached
+expression text to Ollama on loopback. Document cache keys include the model
+digest, dimensions, preprocessing version, and exact embedding text. The CLI
+reports a backend failure with an error exit and empty stdout.
 
 ## Extending and verifying
 
