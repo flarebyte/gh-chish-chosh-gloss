@@ -1,0 +1,21 @@
+locator: internal/semantic/ollama_test.go
+meta:
+  function_list:
+    - TestOllamaDigestFindsExactInstalledModel
+    - TestOllamaDigestMissingModelAndInvalidMetadata
+    - TestOllamaEmbedSendsUntruncatedArrayAndValidatesResponse
+    - TestOllamaRedirectsAreNotFollowedAndRawBodiesAreNotReported
+    - TestOllamaRejectsMalformedEmbeddingResponses
+    - TestOllamaTimeoutMissingServiceAndEndpointValidation
+    - ollamaTestServer
+  import_files_list:
+    - context
+    - encoding/json
+    - errors
+    - fmt
+    - net/http
+    - net/http/httptest
+    - strings
+    - testing
+    - time
+  language: go

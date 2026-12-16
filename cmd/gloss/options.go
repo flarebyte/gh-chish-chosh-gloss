@@ -23,17 +23,19 @@ type commandOptions struct {
 	format         string
 	formatSet      bool
 	jsonOutput     bool
+	semantic       bool
 	surfaces       string
 	surfacesSet    bool
 	operands       []string
 }
 
 type optionPolicy struct {
-	topic      bool
-	deprecated bool
-	advice     bool
-	batch      bool
-	generation bool
+	topic          bool
+	deprecated     bool
+	advice         bool
+	batch          bool
+	generation     bool
+	semanticSearch bool
 }
 
 func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, error) {
@@ -115,10 +117,18 @@ func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, er
 			}
 			options.deprecatedOnly = true
 		case "--json":
-			if inline || (!policy.advice && !policy.batch) {
+			if inline || (!policy.advice && !policy.batch && !policy.semanticSearch) {
 				return options, fmt.Errorf("unknown flag %q", arg)
 			}
 			options.jsonOutput = true
+		case "--semantic":
+			if inline || !policy.semanticSearch {
+				return options, fmt.Errorf("unknown flag %q", arg)
+			}
+			if options.semantic {
+				return options, errors.New("--semantic may be supplied only once")
+			}
+			options.semantic = true
 		default:
 			return options, fmt.Errorf("unknown flag %q", name)
 		}

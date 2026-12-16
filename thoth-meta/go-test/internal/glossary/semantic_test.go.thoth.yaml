@@ -1,0 +1,10 @@
+locator: internal/glossary/semantic_test.go
+meta:
+  function_list:
+    - TestSemanticExpressionsFiltersDeprecatedAndKeepsEmptyWords
+    - TestSemanticExpressionsUsesVisibleEntriesInIDOrder
+  import_files_list:
+    - os
+    - reflect
+    - testing
+  language: go

@@ -1,0 +1,38 @@
+[
+  {
+    "label": "paraphrase",
+    "query": "person authenticated in the active session",
+    "relevant_expression_ids": ["get_current_user", "fetch_current_user"],
+    "project": "toolbox"
+  },
+  {
+    "label": "exact-concept",
+    "query": "retrieve a user from a remote source",
+    "relevant_expression_ids": ["fetch_user", "fetch_current_user"],
+    "project": "toolbox"
+  },
+  {
+    "label": "identifier-selection",
+    "query": "read a user by their stable identifier",
+    "relevant_expression_ids": ["get_user_by_id"],
+    "project": "toolbox"
+  },
+  {
+    "label": "confusable",
+    "query": "rename a user account",
+    "relevant_expression_ids": ["rename_user", "rename_user_duplicate"],
+    "project": "toolbox"
+  },
+  {
+    "label": "unrelated",
+    "query": "weather forecast for next week",
+    "relevant_expression_ids": [],
+    "project": "toolbox"
+  },
+  {
+    "label": "project-restricted",
+    "query": "read a private value",
+    "relevant_expression_ids": [],
+    "project": "toolbox"
+  }
+]

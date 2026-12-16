@@ -14,7 +14,7 @@ func runInspection(action string, args []string, stdout, stderr io.Writer) int {
 		if action == "stats" {
 			fmt.Fprintf(stdout, "Usage: %s stats [--glossary PATH] [--project ID]\n", invocation)
 		} else {
-			fmt.Fprintf(stdout, "Usage: %s search [--glossary PATH] [--project ID] [--deprecated] QUERY\n", invocation)
+			fmt.Fprintf(stdout, "Usage: %s search [--glossary PATH] [--project ID] [--deprecated] [--semantic --json] QUERY\n", invocation)
 		}
 		return 0
 	}
@@ -25,6 +25,9 @@ func runInspection(action string, args []string, stdout, stderr io.Writer) int {
 	view, project, err := openProjectView(options.path, options.project)
 	if err != nil {
 		return reportCommandError(action, err, stderr)
+	}
+	if action == "search" && options.semantic {
+		return runSemanticSearch(operands[0], options, view, stdout, stderr)
 	}
 	var output strings.Builder
 	if action == "stats" {
@@ -44,7 +47,10 @@ func runInspection(action string, args []string, stdout, stderr io.Writer) int {
 }
 
 func parseInspectionOptions(action string, args []string) (commandOptions, []string, error) {
-	options, err := parseCommandOptions(args, optionPolicy{deprecated: action == "search"})
+	options, err := parseCommandOptions(args, optionPolicy{
+		deprecated:     action == "search",
+		semanticSearch: action == "search",
+	})
 	if err != nil {
 		return options, nil, err
 	}
@@ -53,6 +59,9 @@ func parseInspectionOptions(action string, args []string) (commandOptions, []str
 	}
 	if action == "search" && (len(options.operands) != 1 || strings.TrimSpace(options.operands[0]) == "") {
 		return options, nil, errors.New("expected one nonblank query")
+	}
+	if action == "search" && options.semantic != options.jsonOutput {
+		return options, nil, errors.New("semantic search requires both --semantic and --json")
 	}
 	return options, options.operands, nil
 }

@@ -1,0 +1,13 @@
+locator: internal/semantic/cache_test.go
+meta:
+  function_list:
+    - TestFileCacheRoundTripAndIdentityIsolation
+    - TestFileCacheTreatsCorruptEntriesAsMisses
+    - TestFileCacheWriteFailureAndInvalidVectors
+    - TestMemoryCacheCopiesVectorsAndSeparatesKeys
+  import_files_list:
+    - os
+    - path/filepath
+    - reflect
+    - testing
+  language: go

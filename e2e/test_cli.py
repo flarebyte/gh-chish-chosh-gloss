@@ -1,10 +1,13 @@
 """Smoke tests for the Gloss executable."""
 
 import json
+import os
 import re
 import subprocess
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,13 +25,17 @@ class CLITest(unittest.TestCase):
             timeout=120,
         )
 
-    def invoke(self, *args, cwd=None, entry=None):
+    def invoke(self, *args, cwd=None, entry=None, env=None):
+        child_env = os.environ.copy()
+        if env:
+            child_env.update({str(key): str(value) for key, value in env.items()})
         return subprocess.run(
             [self.binary, *args],
             capture_output=True,
             check=False,
             cwd=cwd,
             input=entry,
+            env=child_env,
             text=True,
             timeout=15,
         )
@@ -406,6 +413,126 @@ class CLITest(unittest.TestCase):
                     self.assertEqual(result.returncode, 1, result.stderr)
                     self.assertEqual(result.stdout, "")
                     self.assertIn("unknown part", result.stderr)
+
+    def test_semantic_search_uses_local_ollama_and_visible_expressions(self):
+        requests = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(
+                    json.dumps(
+                        {
+                            "models": [
+                                {"name": "embeddinggemma:300m", "digest": "a" * 64}
+                            ]
+                        }
+                    ).encode()
+                )
+
+            def do_POST(self):
+                length = int(self.headers["Content-Length"])
+                payload = json.loads(self.rfile.read(length))
+                requests.append((self.path, payload))
+                vectors = [[1.0] + [0.0] * 767 for _ in payload["input"]]
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(
+                    json.dumps(
+                        {"model": "embeddinggemma:300m", "embeddings": vectors}
+                    ).encode()
+                )
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(server.shutdown)
+        endpoint = f"http://127.0.0.1:{server.server_port}"
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "toolbox"
+            project.mkdir()
+            glossary = project / "glossary.yaml"
+            glossary.write_bytes(fixture.read_bytes())
+            cache = Path(directory) / "cache"
+            env = {"GH_GLOSS_OLLAMA_URL": endpoint, "GH_GLOSS_CACHE_DIR": cache}
+
+            result = self.invoke(
+                "search",
+                "find a user",
+                "--semantic",
+                "--json",
+                "--glossary",
+                glossary,
+                env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            decoded = json.loads(result.stdout)
+            self.assertEqual(decoded["input"], "find a user")
+            self.assertEqual(len(decoded["matches"]), 5)
+            self.assertEqual(
+                [path for path, _ in requests], ["/api/embed", "/api/embed"]
+            )
+            query_payload = requests[0][1]
+            document_payload = requests[1][1]
+            self.assertEqual(
+                query_payload["input"], ["task: search result | query: find a user"]
+            )
+            self.assertIs(document_payload["truncate"], False)
+            embedded = " ".join(document_payload["input"])
+            self.assertIn("get_user", embedded)
+            self.assertNotIn("get_secret", embedded)
+            self.assertEqual(len(list(cache.rglob("*.json"))), 10)
+
+            requests.clear()
+            repeated = self.invoke(
+                "search",
+                "find a user",
+                "--semantic",
+                "--json",
+                "--glossary",
+                glossary,
+                env=env,
+            )
+            self.assertEqual(repeated.returncode, 0, repeated.stderr)
+            self.assertEqual([path for path, _ in requests], ["/api/embed"])
+
+            requests.clear()
+            lexical = self.invoke("search", "user", "--glossary", glossary, env=env)
+            self.assertEqual(lexical.returncode, 0, lexical.stderr)
+            self.assertEqual(requests, [])
+
+    def test_semantic_search_requires_json_and_does_not_fallback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            glossary = Path(directory) / "glossary.yaml"
+            glossary.write_text("expressions: {}\n", encoding="utf-8")
+            for args in (("--semantic",), ("--json",)):
+                result = self.invoke("search", "query", *args, "--glossary", glossary)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, "")
+            result = self.invoke(
+                "search",
+                "query",
+                "--semantic",
+                "--json",
+                "--glossary",
+                glossary,
+                env={
+                    "GH_GLOSS_OLLAMA_URL": "http://127.0.0.1:1",
+                    "GH_GLOSS_CACHE_DIR": Path(directory) / "cache",
+                },
+            )
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("Ollama", result.stderr)
 
     def test_inspection_validates_hidden_entries_before_filtering(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -69,6 +69,26 @@ Both commands use the current directory name as the project ID by default.
 Pass `--project ID` to select another project. Search with no matches succeeds
 with empty output.
 
+Add `--semantic --json` to rank visible expressions by local embedding
+similarity. This mode requires Ollama running on this machine with
+`embeddinggemma:300m` installed; it never downloads a model or falls back to
+lexical search. It embeds expression words and authored meanings, returns at
+most five matches at similarity 0.60 or higher, and emits JSON. The first
+search may take longer while expression vectors are cached in the user cache
+directory. Set `GH_GLOSS_OLLAMA_URL` to change the local Ollama endpoint, or
+`GH_GLOSS_CACHE_DIR` to choose a cache directory. The endpoint must use HTTP on
+loopback.
+
+```sh
+gh chish-chosh-gloss search 'person signed in to the service' --semantic --json
+```
+
+The labeled trial queries are in `e2e/fixtures/semantic-queries.json`. To
+evaluate with the configured model, run each query with the same project and
+glossary visibility as its case, record relevant-expression recall and
+top-five precision, then repeat with a fresh cache directory and the warm
+cache. Queries and glossary text are sent only to the local Ollama server.
+
 ## Get naming advice
 
 `advise` matches a phrase to a visible glossary expression or a unique concept
