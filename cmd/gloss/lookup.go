@@ -62,7 +62,7 @@ func writeLookup(view *glossary.View, action, operand, topic string, stdout io.W
 
 // Lookup accepts options on either side of its single operand.
 func parseLookupOptions(args []string) (commandOptions, string, error) {
-	options, err := parseCommandOptions(args, true, false)
+	options, err := parseCommandOptions(args, optionPolicy{topic: true})
 	if err != nil {
 		return options, "", err
 	}

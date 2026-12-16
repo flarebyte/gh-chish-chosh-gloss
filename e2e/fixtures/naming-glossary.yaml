@@ -1,0 +1,106 @@
+atoms:
+  get: {kind: verb, meaning: read data already available}
+  fetch: {kind: verb, meaning: retrieve data remotely}
+  create: {kind: verb, meaning: make a new record}
+  rename: {kind: verb, meaning: give a new name}
+  current: {kind: adjective, meaning: active in this session}
+  user: {kind: noun, meaning: person using the service}
+  account: {kind: noun, meaning: customer record}
+  byId: {kind: qualifier, meaning: selected by identifier}
+  id: {kind: noun, meaning: stable identifier}
+  secret: {kind: noun, meaning: private value, projects: [other]}
+  runner: {kind: noun, meaning: task runner}
+compounds:
+  current_user: {parts: [current, user], meaning: authenticated user}
+expressions:
+  get_user:
+    parts: [get, user]
+    pattern: [verb, noun]
+    meaning: read a user already in context
+    allowed_surfaces: ["ts:function"]
+  get_user_sql:
+    parts: [get, user]
+    pattern: [verb, noun]
+    meaning: read a user for a database column
+    allowed_surfaces: ["sql:column"]
+  fetch_user:
+    parts: [fetch, user]
+    pattern: [verb, noun]
+    meaning: retrieve a user from a remote source
+    allowed_surfaces: ["ts:function"]
+  get_current_user:
+    parts: [get, current_user]
+    pattern: [verb, compound]
+    meaning: read the user associated with the active session
+    allowed_surfaces: ["ts:function", "api:route", "sql:column"]
+  fetch_current_user:
+    parts: [fetch, current_user]
+    pattern: [verb, compound]
+    meaning: retrieve the current user remotely
+    allowed_surfaces: ["ts:function"]
+  route_account:
+    parts: [fetch, account]
+    pattern: [verb, noun]
+    meaning: retrieve account for a known concept
+    allowed_surfaces: ["api:route"]
+  get_user_by_id:
+    parts: [get, user, byId]
+    pattern: [verb, noun, qualifier]
+    meaning: read a user selected by its identifier
+    allowed_surfaces: ["ts:function", "api:route", "sql:column"]
+  rename_user:
+    parts: [rename, user]
+    pattern: [verb, noun]
+    meaning: rename a user
+    allowed_surfaces: ["ts:function"]
+  rename_user_duplicate:
+    parts: [rename, user]
+    pattern: [verb, noun]
+    meaning: provide a second exact expression for ambiguity checks
+    allowed_surfaces: ["ts:function"]
+  create_account:
+    parts: [create, account]
+    pattern: [verb, noun]
+    meaning: make a new customer record
+    allowed_surfaces: ["ts:function"]
+  get_secret:
+    parts: [get, secret]
+    pattern: [verb, noun]
+    meaning: read the private value
+    allowed_surfaces: ["ts:function"]
+concepts:
+  current_user:
+    meaning: The user authenticated for this session.
+    aliases: [authenticated user, get user]
+    preferred_expressions: [get_secret, route_account, get_current_user, fetch_current_user]
+  runner_a:
+    meaning: First runner concept.
+    aliases: [runner]
+    preferred_expressions: [get_user]
+  runner_b:
+    meaning: Second runner concept.
+    aliases: [runner]
+    preferred_expressions: [fetch_user]
+  private_user:
+    meaning: Private account holder.
+    aliases: [private user]
+    projects: [other]
+    preferred_expressions: [get_secret]
+  empty_concept:
+    meaning: A concept without a preferred name.
+    aliases: [empty concept]
+  restricted_preference:
+    meaning: A concept whose preferred expression is project restricted.
+    aliases: [restricted preference]
+    preferred_expressions: [get_secret]
+  route_only_concept:
+    meaning: A concept with a route-only name.
+    aliases: [route only]
+    preferred_expressions: [route_account]
+  CamelCase:
+    meaning: Concept addressed by its mixed-case ID.
+    preferred_expressions: [create_account]
+  camelcase_alias:
+    meaning: Concept found by the normalized alias.
+    aliases: [CamelCase]
+    preferred_expressions: [get_user]

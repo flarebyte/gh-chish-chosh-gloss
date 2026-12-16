@@ -18,10 +18,21 @@ type commandOptions struct {
 	project        string
 	topic          string
 	deprecatedOnly bool
+	context        string
+	surface        string
+	format         string
+	formatSet      bool
+	jsonOutput     bool
 	operands       []string
 }
 
-func parseCommandOptions(args []string, allowTopic, allowDeprecated bool) (commandOptions, error) {
+type optionPolicy struct {
+	topic      bool
+	deprecated bool
+	advice     bool
+}
+
+func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, error) {
 	options := commandOptions{path: "./glossary.yaml"}
 	for len(args) > 0 {
 		arg := args[0]
@@ -39,8 +50,11 @@ func parseCommandOptions(args []string, allowTopic, allowDeprecated bool) (comma
 		}
 		name, value, inline := strings.Cut(arg, "=")
 		switch name {
-		case "--glossary", "--project", "--topic":
-			if name == "--topic" && !allowTopic {
+		case "--glossary", "--project", "--topic", "--context", "--surface", "--format":
+			if name == "--topic" && !policy.topic {
+				return options, fmt.Errorf("unknown flag %q", name)
+			}
+			if (name == "--context" || name == "--surface" || name == "--format") && !policy.advice {
 				return options, fmt.Errorf("unknown flag %q", name)
 			}
 			if !inline {
@@ -62,12 +76,33 @@ func parseCommandOptions(args []string, allowTopic, allowDeprecated bool) (comma
 					return options, errors.New("--topic may be supplied only once")
 				}
 				options.topic = value
+			case "--context":
+				if options.context != "" {
+					return options, errors.New("--context may be supplied only once")
+				}
+				options.context = value
+			case "--surface":
+				if options.surface != "" {
+					return options, errors.New("--surface may be supplied only once")
+				}
+				options.surface = value
+			case "--format":
+				if options.formatSet {
+					return options, errors.New("--format may be supplied only once")
+				}
+				options.format = value
+				options.formatSet = true
 			}
 		case "--deprecated":
-			if inline || !allowDeprecated {
+			if inline || !policy.deprecated {
 				return options, fmt.Errorf("unknown flag %q", arg)
 			}
 			options.deprecatedOnly = true
+		case "--json":
+			if inline || !policy.advice {
+				return options, fmt.Errorf("unknown flag %q", arg)
+			}
+			options.jsonOutput = true
 		default:
 			return options, fmt.Errorf("unknown flag %q", name)
 		}

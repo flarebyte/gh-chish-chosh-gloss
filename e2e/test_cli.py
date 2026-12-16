@@ -432,6 +432,7 @@ class CLITest(unittest.TestCase):
                 self.assertEqual(result.stderr, "")
                 self.assertIn("gh chish-chosh-gloss [command]", result.stdout)
                 self.assertIn("Planned commands:", result.stdout)
+                self.assertIn("advise", result.stdout)
                 self.assertIn("advise-batch", result.stdout)
 
     def test_version_matches_release_config(self):
@@ -445,17 +446,393 @@ class CLITest(unittest.TestCase):
         self.assertEqual(result.stderr, "")
         self.assertEqual(result.stdout, f"gh chish-chosh-gloss {version}\n")
 
-    def test_planned_command_help(self):
+    def test_advice_help(self):
         result = self.invoke("advise", "--help")
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stderr, "")
-        self.assertIn("gh chish-chosh-gloss advise <phrase>", result.stdout)
+        self.assertIn("gh chish-chosh-gloss advise", result.stdout)
+        self.assertIn("--context CONTEXT", result.stdout)
 
     def test_planned_command_fails_clearly(self):
-        result = self.invoke("advise", "sample phrase")
+        result = self.invoke("generate", "sample phrase")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, "")
         self.assertIn("not implemented", result.stderr)
+
+    def test_advice_modes_targets_and_precedence(self):
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "toolbox"
+            project.mkdir()
+            glossary = project / "glossary.yaml"
+            glossary.write_bytes(fixture.read_bytes())
+
+            def advise(*args, status=0, cwd=project):
+                return self.invoke_with_status(*args, cwd=cwd, status=status)
+
+            command = ("advise", "get current user", "--glossary", glossary)
+            concise = advise(*command, "--context", "ts", "--surface", "function")
+            self.assertEqual(concise.stdout, "getCurrentUser\n")
+            self.assertEqual(
+                advise(
+                    "advise",
+                    "fetch user",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "fetchUser\n",
+            )
+            self.assertEqual(
+                advise(
+                    "advise",
+                    "get user",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "getUser\n",
+            )
+            self.assertEqual(
+                advise(
+                    "advise",
+                    "authenticated user",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "getCurrentUser\n",
+            )
+            self.assertEqual(
+                advise(
+                    "advise",
+                    "authenticated user",
+                    "--context",
+                    "api",
+                    "--surface",
+                    "route",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "fetch-account\n",
+            )
+            self.assertEqual(
+                advise(
+                    "advise",
+                    "get current user",
+                    "--context",
+                    "api",
+                    "--surface",
+                    "route",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "get-current-user\n",
+            )
+            self.assertEqual(
+                advise(
+                    "advise",
+                    "get current user",
+                    "--context",
+                    "sql",
+                    "--surface",
+                    "column",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "get_current_user\n",
+            )
+            self.assertEqual(
+                advise(
+                    "advise",
+                    "get user by id",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                "getUserById\n",
+            )
+            explicit = advise(
+                "advise",
+                "get user",
+                "--context",
+                "ts",
+                "--surface",
+                "function",
+                "--format",
+                "explicit",
+                "--glossary",
+                glossary,
+            ).stdout
+            self.assertIn("getUser\n", explicit)
+            self.assertIn("Meaning: read a user already in context", explicit)
+            self.assertIn("Use get for read data already available", explicit)
+            self.assertIn("Alternatives: fetchUser", explicit)
+
+            advice_json = json.loads(
+                advise(
+                    "advise",
+                    "get user",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--json",
+                    "--glossary",
+                    glossary,
+                ).stdout
+            )
+            self.assertEqual(advice_json["preferred"], "getUser")
+            self.assertEqual(advice_json["alternatives"], ["fetchUser"])
+            self.assertTrue(advice_json["notes"])
+            empty_arrays = json.loads(
+                advise(
+                    "advise",
+                    "get user by id",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--json",
+                    "--glossary",
+                    glossary,
+                ).stdout
+            )
+            self.assertEqual(empty_arrays["alternatives"], [])
+            self.assertTrue(empty_arrays["notes"])
+            self.assertEqual(
+                advise(
+                    "advise",
+                    "get user",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--json",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+                advise(
+                    "advise",
+                    "get user",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--json",
+                    "--glossary",
+                    glossary,
+                ).stdout,
+            )
+
+    def test_advice_errors_and_project_visibility(self):
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            toolbox = base / "toolbox"
+            other = base / "other"
+            toolbox.mkdir()
+            other.mkdir()
+            glossary = toolbox / "glossary.yaml"
+            glossary.write_bytes(fixture.read_bytes())
+
+            def advise(*args, status=0, cwd=toolbox):
+                return self.invoke_with_status(*args, cwd=cwd, status=status)
+
+            blocked = advise(
+                "advise",
+                "get user",
+                "--context",
+                "api",
+                "--surface",
+                "route",
+                "--glossary",
+                glossary,
+                status=1,
+            )
+            self.assertIn("api:route", blocked.stderr)
+            hidden = advise(
+                "advise",
+                "get secret",
+                "--context",
+                "ts",
+                "--surface",
+                "function",
+                "--glossary",
+                glossary,
+                status=1,
+            )
+            self.assertNotIn("get_secret", hidden.stderr)
+            self.assertNotIn("Private account holder", hidden.stderr)
+            self.assertEqual(
+                advise(
+                    "advise",
+                    "get secret",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--glossary",
+                    glossary,
+                    cwd=other,
+                ).stdout,
+                "getSecret\n",
+            )
+            explicit_project = advise(
+                "advise",
+                "get secret",
+                "--context",
+                "ts",
+                "--surface",
+                "function",
+                "--project",
+                "toolbox",
+                "--glossary",
+                glossary,
+                cwd=other,
+                status=1,
+            )
+            self.assertNotIn("get_secret", explicit_project.stderr)
+
+            restricted_fixture = Path(directory) / "restricted-counterpart.yaml"
+            restricted_fixture.write_text(
+                fixture.read_text(encoding="utf-8").replace(
+                    "fetch: {kind: verb, meaning: retrieve data remotely}",
+                    "fetch: {kind: verb, meaning: retrieve data remotely, projects: [other]}",
+                ),
+                encoding="utf-8",
+            )
+            restricted_advice = json.loads(
+                advise(
+                    "advise",
+                    "get user",
+                    "--context",
+                    "ts",
+                    "--surface",
+                    "function",
+                    "--json",
+                    "--glossary",
+                    restricted_fixture,
+                ).stdout
+            )
+            self.assertEqual(restricted_advice["alternatives"], [])
+            self.assertFalse(
+                any("Use get" in note for note in restricted_advice["notes"])
+            )
+            ambiguous = advise(
+                "advise",
+                "runner",
+                "--context",
+                "ts",
+                "--surface",
+                "function",
+                "--glossary",
+                glossary,
+                status=1,
+            ).stderr
+            self.assertIn("ambiguous", ambiguous)
+            self.assertNotIn("runner_a", ambiguous)
+            self.assertNotIn("runner_b", ambiguous)
+
+            invalid = (
+                (
+                    (
+                        "advise",
+                        "get user",
+                        "--context",
+                        "ts",
+                        "--surface",
+                        "function",
+                        "--topic",
+                        "tooling",
+                    ),
+                    2,
+                ),
+                (("advise", "get user", "--context", "TS", "--surface", "function"), 2),
+                (("advise", "get user", "--context", "ts", "--surface", "route"), 2),
+                (
+                    (
+                        "advise",
+                        "get user",
+                        "--context",
+                        "ts",
+                        "--surface",
+                        "function",
+                        "--format",
+                        "xml",
+                    ),
+                    2,
+                ),
+                (
+                    (
+                        "advise",
+                        "get user",
+                        "--context",
+                        "ts",
+                        "--surface",
+                        "function",
+                        "--format",
+                        "concise",
+                        "--json",
+                    ),
+                    2,
+                ),
+                (
+                    (
+                        "advise",
+                        "get user",
+                        "--context",
+                        "ts",
+                        "--surface",
+                        "function",
+                        "--format",
+                        "concise",
+                        "--format",
+                        "explicit",
+                    ),
+                    2,
+                ),
+                (
+                    (
+                        "advise",
+                        "get user",
+                        "--context",
+                        "ts",
+                        "--surface",
+                        "function",
+                        "extra",
+                    ),
+                    2,
+                ),
+                (("advise", "user get", "--context", "ts", "--surface", "function"), 1),
+                (
+                    (
+                        "advise",
+                        "unlisted phrase",
+                        "--context",
+                        "ts",
+                        "--surface",
+                        "function",
+                    ),
+                    1,
+                ),
+            )
+            for args, status in invalid:
+                with self.subTest(args=args):
+                    result = advise(*args, "--glossary", glossary, status=status)
+                    self.assertEqual(result.stdout, "")
 
     def test_unknown_command(self):
         result = self.invoke("unknown")

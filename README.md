@@ -1,6 +1,6 @@
 # gh-chish-chosh-gloss
 
-Chish Chosh Gloss is a GitHub CLI extension for maintaining structured glossaries and looking up project terminology. See the [project design](./doc/design/project.md) for planned naming advice.
+Chish Chosh Gloss is a GitHub CLI extension for maintaining structured glossaries, looking up project terminology, and getting glossary-backed naming advice. See the [project design](./doc/design/project.md) for the full design.
 
 ## Install the extension
 
@@ -68,6 +68,23 @@ gh chish-chosh-gloss search user --deprecated --glossary glossary.yaml
 Both commands use the current directory name as the project ID by default.
 Pass `--project ID` to select another project. Search with no matches succeeds
 with empty output.
+
+## Get naming advice
+
+`advise` matches a phrase to a visible glossary expression or a unique concept
+alias, then checks that the selected expression is allowed for the requested
+target. The initial targets are `ts:function`, `api:route`, and `sql:column`.
+The default output is just the preferred name. Use `--format explicit` to show
+authored meaning and eligible alternatives, or `--json` for structured output.
+
+```sh
+gh chish-chosh-gloss advise 'get user' --context ts --surface function
+gh chish-chosh-gloss advise 'authenticated user' --context api --surface route --format explicit
+gh chish-chosh-gloss advise 'get user' --context ts --surface function --json
+```
+
+Advice uses only the local glossary and works offline. It does not reorder
+words or infer names that are not curated in the glossary.
 
 ## Verify
 

@@ -44,7 +44,7 @@ func runInspection(action string, args []string, stdout, stderr io.Writer) int {
 }
 
 func parseInspectionOptions(action string, args []string) (commandOptions, []string, error) {
-	options, err := parseCommandOptions(args, false, action == "search")
+	options, err := parseCommandOptions(args, optionPolicy{deprecated: action == "search"})
 	if err != nil {
 		return options, nil, err
 	}

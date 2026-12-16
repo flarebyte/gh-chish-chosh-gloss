@@ -1,0 +1,15 @@
+locator: internal/glossary/render.go
+meta:
+  architecture_notes: The target catalog is shared with glossary validation to keep accepted surfaces consistent.
+  function_list:
+    - LookupTarget
+    - renderWords
+    - splitIdentifier
+    - supportedTargetIDs
+  import_files_list:
+    - strings
+    - unicode
+  language: go
+  purpose: Defines the supported naming targets and renders ordered words for each target.
+  responsibilities:
+    - Splits authored atom IDs at underscores and lower-to-upper transitions, then applies shared target renderers.

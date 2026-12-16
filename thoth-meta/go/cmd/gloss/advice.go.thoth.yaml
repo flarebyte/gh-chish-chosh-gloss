@@ -1,0 +1,19 @@
+locator: cmd/gloss/advice.go
+meta:
+  architecture_notes: Reuses common option and project-view handling and delegates selection and rendering to the glossary package.
+  function_list:
+    - formatAdvice
+    - parseAdviceOptions
+    - runAdvice
+  import_files_list:
+    - encoding/json
+    - errors
+    - flag
+    - fmt
+    - github.com/flarebyte/gh-chish-chosh-gloss/internal/glossary
+    - io
+    - strings
+  language: go
+  purpose: Parses the advise command and formats concise, explicit, and JSON results.
+  responsibilities:
+    - Validates flags and target pairs, opens the project view, and writes results only after advice succeeds.

@@ -3,6 +3,8 @@ meta:
   class_list:
     - CLITest
   function_list:
+    - CLITest.test_advice_errors_and_project_visibility.advise
+    - CLITest.test_advice_modes_targets_and_precedence.advise
     - CLITest.test_glossary_crud.glossary
     - CLITest.test_glossary_json_round_trip_keeps_yaml_storage.glossary
     - CLITest.test_inspection_stats_and_search.inspect
@@ -19,6 +21,9 @@ meta:
     - CLITest.invoke
     - CLITest.invoke_with_status
     - CLITest.setUpClass
+    - CLITest.test_advice_errors_and_project_visibility
+    - CLITest.test_advice_help
+    - CLITest.test_advice_modes_targets_and_precedence
     - CLITest.test_glossary_crud
     - CLITest.test_glossary_json_round_trip_keeps_yaml_storage
     - CLITest.test_inspection_invalid_usage_and_invalid_glossary
@@ -27,13 +32,15 @@ meta:
     - CLITest.test_lookup_invalid_usage
     - CLITest.test_lookup_project_and_topic
     - CLITest.test_planned_command_fails_clearly
-    - CLITest.test_planned_command_help
     - CLITest.test_rejected_glossary_edits_preserve_original_bytes
     - CLITest.test_rejected_json_glossary_updates_preserve_original_bytes
     - CLITest.test_root_help
     - CLITest.test_unknown_command
     - CLITest.test_version_matches_release_config
   testcase_titles_list:
+    - CLITest.test_advice_errors_and_project_visibility
+    - CLITest.test_advice_help
+    - CLITest.test_advice_modes_targets_and_precedence
     - CLITest.test_glossary_crud
     - CLITest.test_glossary_json_round_trip_keeps_yaml_storage
     - CLITest.test_inspection_invalid_usage_and_invalid_glossary
@@ -42,7 +49,6 @@ meta:
     - CLITest.test_lookup_invalid_usage
     - CLITest.test_lookup_project_and_topic
     - CLITest.test_planned_command_fails_clearly
-    - CLITest.test_planned_command_help
     - CLITest.test_rejected_glossary_edits_preserve_original_bytes
     - CLITest.test_rejected_json_glossary_updates_preserve_original_bytes
     - CLITest.test_root_help

@@ -110,7 +110,7 @@ func validateList(root *yaml.Node, category, name string, list *yaml.Node) error
 				return fmt.Errorf("unknown expression %q", value)
 			}
 		case "allowed_surfaces":
-			if !slices.Contains([]string{"ts:function", "api:route", "sql:column"}, value) {
+			if !slices.Contains(supportedTargetIDs(), value) {
 				return fmt.Errorf("unknown surface %q", value)
 			}
 		case "aliases":
