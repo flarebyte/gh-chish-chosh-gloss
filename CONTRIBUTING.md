@@ -29,7 +29,7 @@ report with `gh flarebyte doc`.
 ## Evaluate semantic search
 
 Use the [labeled queries](e2e/fixtures/semantic-queries.json) with
-`e2e/fixtures/naming-glossary.yaml` and each query's specified project.
+`e2e/fixtures/naming-glossary` and each query's specified project.
 Compare semantic results with the first five expression rows from lexical
 search. Record per-query rankings, hit rate at five for positive queries,
 and false positives for unrelated queries. For semantic timing, use an empty

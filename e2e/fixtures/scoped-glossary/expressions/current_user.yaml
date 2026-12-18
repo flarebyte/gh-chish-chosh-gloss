@@ -1,0 +1,4 @@
+parts: [current_user]
+pattern: [compound]
+meaning: User in the active session
+allowed_surfaces: ["ts:function"]

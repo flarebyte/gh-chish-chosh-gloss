@@ -1,0 +1,4 @@
+parts: [rename, user]
+pattern: [verb, noun]
+meaning: provide a second exact expression for ambiguity checks
+allowed_surfaces: ["ts:function"]

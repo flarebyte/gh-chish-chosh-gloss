@@ -2,6 +2,7 @@ package glossary
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 
 	"go.yaml.in/yaml/v3"
@@ -19,7 +20,7 @@ var optionalFields = map[string][]string{
 	"concepts": {"global", "projects", "topics", "aliases", "preferred_expressions"},
 }
 
-func validate(root *yaml.Node) error {
+func validate(path string, root *yaml.Node) error {
 	for i := 0; i < len(root.Content); i += 2 {
 		category, entries := root.Content[i].Value, root.Content[i+1]
 		if !slices.Contains(categories, category) || entries.Kind != yaml.MappingNode {
@@ -31,7 +32,7 @@ func validate(root *yaml.Node) error {
 				return fmt.Errorf("%s: invalid entry ID %q", category, id)
 			}
 			if err := validateEntry(root, category, entry); err != nil {
-				return fmt.Errorf("%s.%s: %w", category, id, err)
+				return fmt.Errorf("%s: %w", filepath.Join(path, category, id+".yaml"), err)
 			}
 		}
 	}

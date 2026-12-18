@@ -1,0 +1,4 @@
+parts: [fetch, account]
+pattern: [verb, noun]
+meaning: retrieve account for a known concept
+allowed_surfaces: ["api:route"]

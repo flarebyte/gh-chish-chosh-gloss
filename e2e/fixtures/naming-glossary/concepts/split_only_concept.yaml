@@ -1,0 +1,3 @@
+meaning: Separate expressions cover separate targets.
+aliases: [split only]
+preferred_expressions: [get_user, get_user_sql]

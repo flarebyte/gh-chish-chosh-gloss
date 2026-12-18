@@ -1,0 +1,4 @@
+parts: [get, current_user]
+pattern: [verb, compound]
+meaning: read the user associated with the active session
+allowed_surfaces: ["ts:function", "api:route", "sql:column"]

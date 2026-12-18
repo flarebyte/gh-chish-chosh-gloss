@@ -1,0 +1,20 @@
+locator: internal/glossary/directory.go
+meta:
+  architecture_notes: Entry files are assembled into the shared in-memory glossary mapping for validation and lookup.
+  function_list:
+    - checkCollision
+    - loadDirectory
+    - readEntry
+    - validFilenameID
+  import_files_list:
+    - errors
+    - fmt
+    - go.yaml.in/yaml/v3
+    - os
+    - path/filepath
+    - strings
+  language: go
+  purpose: Loads a glossary stored as one YAML file per entry.
+  responsibilities:
+    - Discovers entry files in category directories and derives IDs from filenames.
+    - Rejects invalid filenames and case collisions and reports parsing errors with the entry path.

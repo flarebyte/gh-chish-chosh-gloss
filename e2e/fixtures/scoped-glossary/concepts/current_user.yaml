@@ -1,0 +1,3 @@
+meaning: The authenticated user.
+aliases: [authenticated user]
+preferred_expressions: [current_user, member, user]

@@ -1,0 +1,4 @@
+parts: [fetch, current_user]
+pattern: [verb, compound]
+meaning: retrieve the current user remotely
+allowed_surfaces: ["ts:function"]

@@ -1,0 +1,3 @@
+meaning: Product component that runs queued jobs.
+aliases: [runner, current_user]
+topics: [product]

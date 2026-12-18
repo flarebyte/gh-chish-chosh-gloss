@@ -12,9 +12,9 @@ func runInspection(action string, args []string, stdout, stderr io.Writer) int {
 	options, operands, err := parseInspectionOptions(action, args)
 	if errors.Is(err, flag.ErrHelp) {
 		if action == "stats" {
-			fmt.Fprintf(stdout, "Usage: %s stats [--glossary PATH] [--project ID]\n", invocation)
+			fmt.Fprintf(stdout, "Usage: %s stats [--glossary-dir PATH] [--project ID]\n", invocation)
 		} else {
-			fmt.Fprintf(stdout, "Usage: %s search [--glossary PATH] [--project ID] [--deprecated] [--semantic --json] QUERY\n", invocation)
+			fmt.Fprintf(stdout, "Usage: %s search [--glossary-dir PATH] [--project ID] [--deprecated] [--semantic --json] QUERY\n", invocation)
 		}
 		return 0
 	}

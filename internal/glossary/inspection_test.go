@@ -1,8 +1,6 @@
 package glossary
 
 import (
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -119,10 +117,8 @@ func TestViewSearchOrderIgnoresYAMLMapOrder(t *testing.T) {
 	}
 	var want []Match
 	for i, document := range documents {
-		path := filepath.Join(t.TempDir(), "glossary.yaml")
-		if err := os.WriteFile(path, []byte(document), 0600); err != nil {
-			t.Fatal(err)
-		}
+		path := t.TempDir()
+		writeTestEntries(t, path, document)
 		view, err := OpenView(path, "project")
 		if err != nil {
 			t.Fatal(err)

@@ -1,0 +1,3 @@
+meaning: The user authenticated for this session.
+aliases: [authenticated user, get user]
+preferred_expressions: [get_secret, route_account, get_current_user, fetch_current_user]

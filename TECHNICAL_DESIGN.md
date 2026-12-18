@@ -1,7 +1,7 @@
 # Technical design
 
 Chish Chosh Gloss is a local Go CLI distributed as a GitHub CLI extension. It
-reads and updates one YAML glossary file. Maintenance, lookup, lexical search,
+reads and updates one YAML file per glossary entry. Maintenance, lookup, lexical search,
 and naming advice run offline. The opt-in semantic search trial uses a local
 Ollama service. See the [README](README.md) for installation and commands.
 
@@ -27,11 +27,11 @@ Ollama service. See the [README](README.md) for installation and commands.
 The command entry point in `cmd/gloss/main.go` routes maintenance commands to
 `internal/glossary` read or mutation functions. Lookup, inspection, and advice
 work from a project view of the validated glossary. The glossary package parses and
-validates the complete document before returning data or publishing a change.
-Mutations use a sibling lock file, write a temporary file, and rename it into
-place only after validation succeeds.
+validates the complete glossary before returning data or publishing a change.
+Mutations use a lock in the glossary root and change only the target entry
+after validation succeeds. Updates publish the entry with an atomic rename.
 
-The YAML glossary is the persistent format. Create and update accept optional
+The CLI selects the glossary directory from the user config or `--glossary-dir`. Create and update accept optional
 JSON entry input, and list and get can emit JSON. Batch advice accepts
 a JSON array and emits results only when all items succeed. Project selection
 defaults to the current directory name and can be overridden with `--project`.

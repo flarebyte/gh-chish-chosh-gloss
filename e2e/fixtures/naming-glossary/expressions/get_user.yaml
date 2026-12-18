@@ -1,0 +1,4 @@
+parts: [get, user]
+pattern: [verb, noun]
+meaning: read a user already in context
+allowed_surfaces: ["ts:function"]

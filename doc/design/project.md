@@ -454,7 +454,6 @@ diagnostics:
     2: Invalid command usage, such as an unknown flag or a missing required argument.
 
 maintenance:
-  status: Implemented single-entry maintenance against a single YAML file; the proposed layout uses one file per entry. See cli.sh for examples.
   entry_identity: Each entry is addressed by its kind and existing case-sensitive ID.
   read_scope: Maintainers can inspect all records in the selected glossary directory, including scoped and deprecated entries.
   storage: Entry files always use YAML, regardless of the CLI payload format.
@@ -654,7 +653,7 @@ atoms:
     meaning: "human-readable label for an entity"
 ```
 
-#### CLI usage and proposed directory maintenance
+#### CLI usage and directory maintenance
 
 ```bash
 # CLI examples. Select a local glossary fixture before running them.

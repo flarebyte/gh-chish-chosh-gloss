@@ -1,0 +1,4 @@
+parts: [create, account]
+pattern: [verb, noun]
+meaning: make a new customer record
+allowed_surfaces: ["ts:function"]

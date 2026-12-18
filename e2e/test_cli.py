@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -11,6 +12,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def write_entry(root, name, text, encoding="utf-8"):
+    entry = root / name
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    entry.write_text(text, encoding=encoding)
+
+
+def entry_snapshot(root):
+    return {path.relative_to(root): path.read_bytes() for path in root.rglob("*.yaml")}
 
 
 class CLITest(unittest.TestCase):
@@ -40,8 +51,8 @@ class CLITest(unittest.TestCase):
             timeout=15,
         )
 
-    def invoke_with_status(self, *args, cwd=None, status=0):
-        result = self.invoke(*args, cwd=cwd)
+    def invoke_with_status(self, *args, cwd=None, status=0, env=None):
+        result = self.invoke(*args, cwd=cwd, env=env)
         self.assertEqual(result.returncode, status, result.stderr)
         if status:
             self.assertEqual(result.stdout, "")
@@ -53,7 +64,14 @@ class CLITest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
 
             def glossary(*args, entry=None):
-                result = self.invoke("glossary", *args, cwd=directory, entry=entry)
+                result = self.invoke(
+                    "glossary",
+                    args[0],
+                    "--glossary-dir",
+                    directory,
+                    *args[1:],
+                    entry=entry,
+                )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 return result.stdout
 
@@ -97,12 +115,16 @@ class CLITest(unittest.TestCase):
 
     def test_rejected_glossary_edits_preserve_original_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "shared.yaml"
-            original = (
-                b"# Keep this glossary\natoms:\n  user: {kind: noun, meaning: Person}\n"
-                b"compounds:\n  member: {parts: [user], meaning: Member}\n"
+            path = Path(directory)
+            write_entry(
+                path,
+                "atoms/user.yaml",
+                "# Keep this entry\nkind: noun\nmeaning: Person\n",
             )
-            path.write_bytes(original)
+            write_entry(
+                path, "compounds/member.yaml", "parts: [user]\nmeaning: Member\n"
+            )
+            original = entry_snapshot(path)
             attempts = (
                 ("delete", None, 'unknown part "user"'),
                 ("create", "kind: noun\nmeaning: Other\n", "already exists"),
@@ -114,7 +136,7 @@ class CLITest(unittest.TestCase):
                     result = self.invoke(
                         "glossary",
                         action,
-                        "--glossary",
+                        "--glossary-dir",
                         path,
                         "atom",
                         "user",
@@ -123,17 +145,17 @@ class CLITest(unittest.TestCase):
                     self.assertEqual(result.returncode, 1, result.stderr)
                     self.assertEqual(result.stdout, "")
                     self.assertIn(message, result.stderr)
-                    self.assertEqual(path.read_bytes(), original)
-            result = self.invoke("validate", "--glossary", path)
+                    self.assertEqual(entry_snapshot(path), original)
+            result = self.invoke("validate", "--glossary-dir", path)
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_glossary_json_round_trip_keeps_yaml_storage(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "glossary.yaml"
+            path = Path(directory)
 
             def glossary(action, *args, entry=None):
                 result = self.invoke(
-                    "glossary", action, "--glossary", path, *args, entry=entry
+                    "glossary", action, "--glossary-dir", path, *args, entry=entry
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 return result.stdout
@@ -150,7 +172,7 @@ class CLITest(unittest.TestCase):
                 ),
                 "",
             )
-            self.assertTrue(path.read_text().startswith("atoms:\n"))
+            self.assertTrue((path / "atoms/user.yaml").read_text().startswith("kind:"))
             self.assertEqual(
                 json.loads(glossary("get", "--json", "atom", "user")), atom
             )
@@ -186,9 +208,9 @@ class CLITest(unittest.TestCase):
 
     def test_rejected_json_glossary_updates_preserve_original_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "glossary.yaml"
-            original = b"atoms:\n  user: {kind: noun, meaning: Person}\n"
-            path.write_bytes(original)
+            path = Path(directory)
+            write_entry(path, "atoms/user.yaml", "kind: noun\nmeaning: Person\n")
+            original = entry_snapshot(path)
             invalid_entries = (
                 (2, '{"kind":', "invalid JSON"),
                 (2, "kind: noun\nmeaning: Person", "invalid JSON"),
@@ -208,7 +230,7 @@ class CLITest(unittest.TestCase):
                     result = self.invoke(
                         "glossary",
                         "update",
-                        "--glossary",
+                        "--glossary-dir",
                         path,
                         "--input-format",
                         "json",
@@ -219,19 +241,27 @@ class CLITest(unittest.TestCase):
                     self.assertEqual(result.returncode, status, result.stderr)
                     self.assertEqual(result.stdout, "")
                     self.assertIn(message, result.stderr)
-                    self.assertEqual(path.read_bytes(), original)
+                    self.assertEqual(entry_snapshot(path), original)
 
     def test_lookup_project_and_topic(self):
-        fixture = ROOT / "e2e" / "fixtures" / "scoped-glossary.yaml"
+        fixture = ROOT / "e2e" / "fixtures" / "scoped-glossary"
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory) / "toolbox"
             project.mkdir()
-            (project / "glossary.yaml").write_bytes(fixture.read_bytes())
+            shutil.copytree(fixture, project / "glossary")
+            home = Path(directory) / "home"
+            config = home / ".gh-chish-chosh-gloss/config.yaml"
+            config.parent.mkdir(parents=True)
+            config.write_text(
+                "glossary_dir: ../../toolbox/glossary\n", encoding="utf-8"
+            )
             child = project / "child"
             child.mkdir()
 
             def lookup(*args, status=0, cwd=project):
-                return self.invoke_with_status(*args, cwd=cwd, status=status)
+                return self.invoke_with_status(
+                    *args, cwd=cwd, status=status, env={"HOME": home}
+                )
 
             self.assertEqual(
                 lookup("resolve", "  Authenticated  USER ").stdout, "current_user\n"
@@ -245,14 +275,11 @@ class CLITest(unittest.TestCase):
                 lookup("explain", "task_runner", "--topic", "tooling").stdout,
             )
             self.assertIn("ambiguous", lookup("resolve", "runner", status=1).stderr)
-            self.assertIn(
-                "glossary.yaml", lookup("resolve", "runner", status=1, cwd=child).stderr
-            )
             result = lookup(
                 "resolve",
                 "runner",
-                "--glossary",
-                "../glossary.yaml",
+                "--glossary-dir",
+                "../glossary",
                 "--topic",
                 "tooling",
                 status=1,
@@ -265,7 +292,7 @@ class CLITest(unittest.TestCase):
                     "resolve",
                     "--project=toolbox",
                     "runner",
-                    "--glossary=../glossary.yaml",
+                    "--glossary-dir=../glossary",
                     "--topic=tooling",
                     cwd=child,
                 ).stdout,
@@ -279,11 +306,11 @@ class CLITest(unittest.TestCase):
             lookup("explain", "current_user", "--topic", "tooling", status=1)
             lookup("explain", "authenticated user", status=1)
 
-            with (project / "glossary.yaml").open("a", encoding="utf-8") as glossary:
-                glossary.write(
-                    "  invalid:\n    meaning: Out-of-project entry\n"
-                    "    projects: [other]\n    preferred_expressions: [absent]\n"
-                )
+            write_entry(
+                project / "glossary",
+                "concepts/invalid.yaml",
+                "meaning: Out-of-project entry\nprojects: [other]\npreferred_expressions: [absent]\n",
+            )
             for args in (("validate",), ("resolve", "current_user")):
                 self.assertIn("unknown expression", lookup(*args, status=1).stderr)
 
@@ -303,33 +330,38 @@ class CLITest(unittest.TestCase):
                 self.assertTrue(result.stderr)
 
     def test_inspection_stats_and_search(self):
-        fixture = ROOT / "e2e" / "fixtures" / "scoped-glossary.yaml"
-        original = fixture.read_bytes()
+        fixture = ROOT / "e2e" / "fixtures" / "scoped-glossary"
+        original = entry_snapshot(fixture)
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
             toolbox = base / "toolbox"
             other = base / "other"
             toolbox.mkdir()
             other.mkdir()
-            glossary = toolbox / "glossary.yaml"
-            glossary.write_bytes(original)
+            glossary = toolbox / "glossary"
+            shutil.copytree(fixture, glossary)
 
             def inspect(*args, cwd=toolbox, status=0):
                 return self.invoke_with_status(*args, cwd=cwd, status=status)
 
             self.assertEqual(
-                inspect("stats", "--glossary", glossary).stdout,
+                inspect("stats", "--glossary-dir", glossary).stdout,
                 "Project: toolbox\nAtoms: 3\nCompounds: 1\nExpressions: 3\n"
                 "Concepts: 4\nDeprecated entries: 1\n",
             )
             self.assertEqual(
-                inspect("stats", "--glossary", glossary, cwd=other).stdout,
+                inspect("stats", "--glossary-dir", glossary, cwd=other).stdout,
                 "Project: other\nAtoms: 2\nCompounds: 0\nExpressions: 2\n"
                 "Concepts: 3\nDeprecated entries: 1\n",
             )
             self.assertEqual(
                 inspect(
-                    "stats", "--glossary", glossary, "--project", "toolbox", cwd=other
+                    "stats",
+                    "--glossary-dir",
+                    glossary,
+                    "--project",
+                    "toolbox",
+                    cwd=other,
                 ).stdout,
                 "Project: toolbox\nAtoms: 3\nCompounds: 1\nExpressions: 3\n"
                 "Concepts: 4\nDeprecated entries: 1\n",
@@ -338,7 +370,7 @@ class CLITest(unittest.TestCase):
                 inspect(
                     "search",
                     "user",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                     "--project",
                     "toolbox",
@@ -349,39 +381,43 @@ class CLITest(unittest.TestCase):
                 "concept: legacy_user\n",
             )
             self.assertEqual(
-                inspect("search", "user", "--glossary", glossary).stdout,
+                inspect("search", "user", "--glossary-dir", glossary).stdout,
                 "atom: user\ncompound: current_user\nexpression: current_user\n"
                 "expression: user\nconcept: current_user\nconcept: job_runner\n"
                 "concept: legacy_user\n",
             )
             self.assertEqual(
-                inspect("search", "authenticated user", "--glossary", glossary).stdout,
+                inspect(
+                    "search", "authenticated user", "--glossary-dir", glossary
+                ).stdout,
                 "concept: current_user\n",
             )
             self.assertEqual(
                 inspect(
-                    "search", "user", "--deprecated", "--glossary", glossary
+                    "search", "user", "--deprecated", "--glossary-dir", glossary
                 ).stdout,
                 "concept: legacy_user\n",
             )
             self.assertEqual(
-                inspect("search", "no-such-term", "--glossary", glossary).stdout,
+                inspect("search", "no-such-term", "--glossary-dir", glossary).stdout,
                 "",
             )
             hidden = inspect(
-                "search", "current_user", "--glossary", glossary, cwd=other
+                "search", "current_user", "--glossary-dir", glossary, cwd=other
             ).stdout
             self.assertNotIn("compound: current_user", hidden)
             self.assertNotIn("expression: current_user", hidden)
-            self.assertEqual(glossary.read_bytes(), original)
+            self.assertEqual(entry_snapshot(glossary), original)
 
             hidden_only = base / "hidden-only.yaml"
-            hidden_only.write_text(
-                "atoms:\n  private: {kind: noun, meaning: Hidden, projects: [another]}\n",
+            write_entry(
+                hidden_only,
+                "atoms/private.yaml",
+                "{kind: noun, meaning: Hidden, projects: [another]}\n",
                 encoding="utf-8",
             )
             self.assertEqual(
-                inspect("stats", "--glossary", hidden_only).stdout,
+                inspect("stats", "--glossary-dir", hidden_only).stdout,
                 "Project: toolbox\nAtoms: 0\nCompounds: 0\nExpressions: 0\n"
                 "Concepts: 0\nDeprecated entries: 0\n",
             )
@@ -396,20 +432,22 @@ class CLITest(unittest.TestCase):
             ("search", "one", "two"),
         )
         with tempfile.TemporaryDirectory() as directory:
-            broken = Path(directory) / "glossary.yaml"
-            broken.write_text(
-                "expressions:\n  broken: {parts: [missing], pattern: [noun], "
+            broken = Path(directory) / "glossary"
+            write_entry(
+                broken,
+                "expressions/broken.yaml",
+                "{parts: [missing], pattern: [noun], "
                 "meaning: Broken, allowed_surfaces: ['ts:function']}\n",
                 encoding="utf-8",
             )
             for args in invalid:
                 with self.subTest(args=args):
-                    result = self.invoke(*args, "--glossary", broken)
+                    result = self.invoke(*args, "--glossary-dir", broken)
                     self.assertEqual(result.returncode, 2, result.stderr)
                     self.assertEqual(result.stdout, "")
             for args in (("stats",), ("search", "user")):
                 with self.subTest(args=args):
-                    result = self.invoke(*args, "--glossary", broken)
+                    result = self.invoke(*args, "--glossary-dir", broken)
                     self.assertEqual(result.returncode, 1, result.stderr)
                     self.assertEqual(result.stdout, "")
                     self.assertIn("unknown part", result.stderr)
@@ -456,12 +494,12 @@ class CLITest(unittest.TestCase):
         self.addCleanup(thread.join, 2)
         self.addCleanup(server.shutdown)
         endpoint = f"http://127.0.0.1:{server.server_port}"
-        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary"
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory) / "toolbox"
             project.mkdir()
-            glossary = project / "glossary.yaml"
-            glossary.write_bytes(fixture.read_bytes())
+            glossary = project / "glossary"
+            shutil.copytree(fixture, glossary)
             cache = Path(directory) / "cache"
             env = {"GH_GLOSS_OLLAMA_URL": endpoint, "GH_GLOSS_CACHE_DIR": cache}
 
@@ -470,7 +508,7 @@ class CLITest(unittest.TestCase):
                 "find a user",
                 "--semantic",
                 "--json",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 env=env,
             )
@@ -498,7 +536,7 @@ class CLITest(unittest.TestCase):
                 "find a user",
                 "--semantic",
                 "--json",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 env=env,
             )
@@ -506,16 +544,18 @@ class CLITest(unittest.TestCase):
             self.assertEqual([path for path, _ in requests], ["/api/embed"])
 
             requests.clear()
-            lexical = self.invoke("search", "user", "--glossary", glossary, env=env)
+            lexical = self.invoke("search", "user", "--glossary-dir", glossary, env=env)
             self.assertEqual(lexical.returncode, 0, lexical.stderr)
             self.assertEqual(requests, [])
 
     def test_semantic_search_requires_json_and_does_not_fallback(self):
         with tempfile.TemporaryDirectory() as directory:
-            glossary = Path(directory) / "glossary.yaml"
-            glossary.write_text("expressions: {}\n", encoding="utf-8")
+            glossary = Path(directory) / "glossary"
+            glossary.mkdir()
             for args in (("--semantic",), ("--json",)):
-                result = self.invoke("search", "query", *args, "--glossary", glossary)
+                result = self.invoke(
+                    "search", "query", *args, "--glossary-dir", glossary
+                )
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertEqual(result.stdout, "")
             result = self.invoke(
@@ -523,7 +563,7 @@ class CLITest(unittest.TestCase):
                 "query",
                 "--semantic",
                 "--json",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 env={
                     "GH_GLOSS_OLLAMA_URL": "http://127.0.0.1:1",
@@ -536,16 +576,18 @@ class CLITest(unittest.TestCase):
 
     def test_inspection_validates_hidden_entries_before_filtering(self):
         with tempfile.TemporaryDirectory() as directory:
-            glossary = Path(directory) / "glossary.yaml"
-            glossary.write_text(
-                "concepts:\n  hidden: {meaning: Hidden, projects: [other], "
+            glossary = Path(directory) / "glossary"
+            write_entry(
+                glossary,
+                "concepts/hidden.yaml",
+                "{meaning: Hidden, projects: [other], "
                 "preferred_expressions: [missing]}\n",
                 encoding="utf-8",
             )
             for args in (("stats",), ("search", "hidden")):
                 with self.subTest(args=args):
                     result = self.invoke(
-                        *args, "--project", "toolbox", "--glossary", glossary
+                        *args, "--project", "toolbox", "--glossary-dir", glossary
                     )
                     self.assertEqual(result.returncode, 1, result.stderr)
                     self.assertEqual(result.stdout, "")
@@ -581,17 +623,17 @@ class CLITest(unittest.TestCase):
         self.assertIn("--context CONTEXT", result.stdout)
 
     def test_advice_modes_targets_and_precedence(self):
-        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary"
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory) / "toolbox"
             project.mkdir()
-            glossary = project / "glossary.yaml"
-            glossary.write_bytes(fixture.read_bytes())
+            glossary = project / "glossary"
+            shutil.copytree(fixture, glossary)
 
             def advise(*args, status=0, cwd=project):
                 return self.invoke_with_status(*args, cwd=cwd, status=status)
 
-            command = ("advise", "get current user", "--glossary", glossary)
+            command = ("advise", "get current user", "--glossary-dir", glossary)
             concise = advise(*command, "--context", "ts", "--surface", "function")
             self.assertEqual(concise.stdout, "getCurrentUser\n")
             self.assertEqual(
@@ -602,7 +644,7 @@ class CLITest(unittest.TestCase):
                     "ts",
                     "--surface",
                     "function",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "fetchUser\n",
@@ -615,7 +657,7 @@ class CLITest(unittest.TestCase):
                     "ts",
                     "--surface",
                     "function",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "getUser\n",
@@ -628,7 +670,7 @@ class CLITest(unittest.TestCase):
                     "ts",
                     "--surface",
                     "function",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "getCurrentUser\n",
@@ -641,7 +683,7 @@ class CLITest(unittest.TestCase):
                     "api",
                     "--surface",
                     "route",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "fetch-account\n",
@@ -654,7 +696,7 @@ class CLITest(unittest.TestCase):
                     "api",
                     "--surface",
                     "route",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "get-current-user\n",
@@ -667,7 +709,7 @@ class CLITest(unittest.TestCase):
                     "sql",
                     "--surface",
                     "column",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "get_current_user\n",
@@ -680,7 +722,7 @@ class CLITest(unittest.TestCase):
                     "ts",
                     "--surface",
                     "function",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "getUserById\n",
@@ -694,7 +736,7 @@ class CLITest(unittest.TestCase):
                 "function",
                 "--format",
                 "explicit",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
             ).stdout
             self.assertIn("getUser\n", explicit)
@@ -711,7 +753,7 @@ class CLITest(unittest.TestCase):
                     "--surface",
                     "function",
                     "--json",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout
             )
@@ -727,7 +769,7 @@ class CLITest(unittest.TestCase):
                     "--surface",
                     "function",
                     "--json",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout
             )
@@ -742,7 +784,7 @@ class CLITest(unittest.TestCase):
                     "--surface",
                     "function",
                     "--json",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 advise(
@@ -753,21 +795,21 @@ class CLITest(unittest.TestCase):
                     "--surface",
                     "function",
                     "--json",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
             )
 
     def test_advice_errors_and_project_visibility(self):
-        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary"
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
             toolbox = base / "toolbox"
             other = base / "other"
             toolbox.mkdir()
             other.mkdir()
-            glossary = toolbox / "glossary.yaml"
-            glossary.write_bytes(fixture.read_bytes())
+            glossary = toolbox / "glossary"
+            shutil.copytree(fixture, glossary)
 
             def advise(*args, status=0, cwd=toolbox):
                 return self.invoke_with_status(*args, cwd=cwd, status=status)
@@ -779,7 +821,7 @@ class CLITest(unittest.TestCase):
                 "api",
                 "--surface",
                 "route",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 status=1,
             )
@@ -791,7 +833,7 @@ class CLITest(unittest.TestCase):
                 "ts",
                 "--surface",
                 "function",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 status=1,
             )
@@ -805,7 +847,7 @@ class CLITest(unittest.TestCase):
                     "ts",
                     "--surface",
                     "function",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                     cwd=other,
                 ).stdout,
@@ -820,18 +862,21 @@ class CLITest(unittest.TestCase):
                 "function",
                 "--project",
                 "toolbox",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 cwd=other,
                 status=1,
             )
             self.assertNotIn("get_secret", explicit_project.stderr)
 
-            restricted_fixture = Path(directory) / "restricted-counterpart.yaml"
-            restricted_fixture.write_text(
-                fixture.read_text(encoding="utf-8").replace(
-                    "fetch: {kind: verb, meaning: retrieve data remotely}",
-                    "fetch: {kind: verb, meaning: retrieve data remotely, projects: [other]}",
+            restricted_fixture = Path(directory) / "restricted-counterpart"
+            shutil.copytree(fixture, restricted_fixture)
+            (restricted_fixture / "atoms/fetch.yaml").write_text(
+                (fixture / "atoms/fetch.yaml")
+                .read_text(encoding="utf-8")
+                .replace(
+                    "{kind: verb, meaning: retrieve data remotely}",
+                    "{kind: verb, meaning: retrieve data remotely, projects: [other]}",
                 ),
                 encoding="utf-8",
             )
@@ -844,7 +889,7 @@ class CLITest(unittest.TestCase):
                     "--surface",
                     "function",
                     "--json",
-                    "--glossary",
+                    "--glossary-dir",
                     restricted_fixture,
                 ).stdout
             )
@@ -859,7 +904,7 @@ class CLITest(unittest.TestCase):
                 "ts",
                 "--surface",
                 "function",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 status=1,
             ).stderr
@@ -952,18 +997,18 @@ class CLITest(unittest.TestCase):
             )
             for args, status in invalid:
                 with self.subTest(args=args):
-                    result = advise(*args, "--glossary", glossary, status=status)
+                    result = advise(*args, "--glossary-dir", glossary, status=status)
                     self.assertEqual(result.stdout, "")
 
     def test_generate_targets_order_scope_and_failures(self):
-        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary"
         with tempfile.TemporaryDirectory() as directory:
             toolbox = Path(directory) / "toolbox"
             other = Path(directory) / "other"
             toolbox.mkdir()
             other.mkdir()
-            glossary = toolbox / "glossary.yaml"
-            glossary.write_bytes(fixture.read_bytes())
+            glossary = toolbox / "glossary"
+            shutil.copytree(fixture, glossary)
 
             def generate(*args, status=0, cwd=toolbox):
                 return self.invoke_with_status(*args, cwd=cwd, status=status)
@@ -975,7 +1020,7 @@ class CLITest(unittest.TestCase):
                     "get current user",
                     "--surfaces",
                     targets,
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "ts:function  getCurrentUser\napi:route    get-current-user\n"
@@ -987,7 +1032,7 @@ class CLITest(unittest.TestCase):
                     "get current user",
                     "--surfaces",
                     "sql:column,ts:function,api:route",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "sql:column   get_current_user\nts:function  getCurrentUser\n"
@@ -999,7 +1044,7 @@ class CLITest(unittest.TestCase):
                     "authenticated user",
                     "--surfaces",
                     targets,
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                 ).stdout,
                 "ts:function  getCurrentUser\napi:route    get-current-user\n"
@@ -1010,7 +1055,7 @@ class CLITest(unittest.TestCase):
                 "create account",
                 "--surfaces",
                 "ts:function,api:route",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 status=1,
             )
@@ -1020,7 +1065,7 @@ class CLITest(unittest.TestCase):
                 "get secret",
                 "--surfaces",
                 "ts:function",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 status=1,
             )
@@ -1033,7 +1078,7 @@ class CLITest(unittest.TestCase):
                     "ts:function",
                     "--project",
                     "other",
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                     cwd=toolbox,
                 ).stdout,
@@ -1044,7 +1089,7 @@ class CLITest(unittest.TestCase):
                 "split only",
                 "--surfaces",
                 "ts:function,sql:column",
-                "--glossary",
+                "--glossary-dir",
                 glossary,
                 status=1,
             )
@@ -1065,7 +1110,7 @@ class CLITest(unittest.TestCase):
                         "get current user",
                         "--surfaces",
                         surfaces,
-                        "--glossary",
+                        "--glossary-dir",
                         glossary,
                         status=2,
                     )
@@ -1091,16 +1136,16 @@ class CLITest(unittest.TestCase):
                 ),
             ):
                 with self.subTest(args=args):
-                    result = generate(*args, "--glossary", glossary, status=2)
+                    result = generate(*args, "--glossary-dir", glossary, status=2)
                     self.assertEqual(result.stdout, "")
 
     def test_advise_batch_json_order_empty_and_errors(self):
-        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary.yaml"
+        fixture = ROOT / "e2e" / "fixtures" / "naming-glossary"
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory) / "toolbox"
             project.mkdir()
-            glossary = project / "glossary.yaml"
-            glossary.write_bytes(fixture.read_bytes())
+            glossary = project / "glossary"
+            shutil.copytree(fixture, glossary)
 
             def batch(payload, *args, status=0):
                 result = self.invoke(
@@ -1111,7 +1156,7 @@ class CLITest(unittest.TestCase):
                     "function",
                     "--json",
                     *args,
-                    "--glossary",
+                    "--glossary-dir",
                     glossary,
                     cwd=project,
                     entry=payload,
@@ -1137,7 +1182,7 @@ class CLITest(unittest.TestCase):
                         "--surface",
                         "function",
                         "--json",
-                        "--glossary",
+                        "--glossary-dir",
                         glossary,
                         cwd=project,
                     ).stdout
@@ -1152,8 +1197,10 @@ class CLITest(unittest.TestCase):
             self.assertIn("item 0", hidden.stderr)
 
             bad_glossary = Path(directory) / "bad.yaml"
-            bad_glossary.write_text(
-                "expressions:\n  broken: {parts: [missing], pattern: [noun], "
+            write_entry(
+                bad_glossary,
+                "expressions/broken.yaml",
+                "{parts: [missing], pattern: [noun], "
                 "meaning: Broken, allowed_surfaces: ['ts:function']}\n",
                 encoding="utf-8",
             )
@@ -1164,7 +1211,7 @@ class CLITest(unittest.TestCase):
                 "--surface",
                 "function",
                 "--json",
-                "--glossary",
+                "--glossary-dir",
                 bad_glossary,
                 cwd=project,
                 entry="[]",
@@ -1208,7 +1255,7 @@ class CLITest(unittest.TestCase):
                     result = self.invoke(
                         "advise-batch",
                         *args,
-                        "--glossary",
+                        "--glossary-dir",
                         glossary,
                         cwd=project,
                         entry=payload,
