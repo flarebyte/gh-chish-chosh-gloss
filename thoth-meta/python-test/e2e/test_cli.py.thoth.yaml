@@ -12,12 +12,15 @@ meta:
     - CLITest.test_glossary_json_round_trip_keeps_yaml_storage.glossary
     - CLITest.test_inspection_stats_and_search.inspect
     - CLITest.test_lookup_project_and_topic.lookup
+    - entry_snapshot
+    - write_entry
   import_files_list:
     - http.server
     - json
     - os
     - pathlib
     - re
+    - shutil
     - subprocess
     - tempfile
     - threading

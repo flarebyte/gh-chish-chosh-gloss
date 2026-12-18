@@ -2,13 +2,12 @@ package glossary
 
 import (
 	"errors"
-	"os"
 	"reflect"
 	"strings"
 	"testing"
 )
 
-const namingFixture = "../../e2e/fixtures/naming-glossary.yaml"
+const namingFixture = "../../e2e/fixtures/naming-glossary"
 
 func TestAdviseExactAndConceptFallback(t *testing.T) {
 	target, _ := LookupTarget("ts", "function")
@@ -203,15 +202,9 @@ func TestAdviseRequiresOneExpressionForEveryTarget(t *testing.T) {
 }
 
 func TestExpressionWordsRejectsEmptyExpandedIdentifier(t *testing.T) {
-	file, err := os.CreateTemp(t.TempDir(), "glossary-*.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer file.Close()
-	if _, err := file.WriteString("atoms:\n  __: {kind: noun, meaning: Empty}\nexpressions:\n  empty: {parts: [__], pattern: [noun], meaning: Empty, allowed_surfaces: ['ts:function']}\n"); err != nil {
-		t.Fatal(err)
-	}
-	view, err := OpenView(file.Name(), "toolbox")
+	path := t.TempDir()
+	writeTestEntries(t, path, "atoms:\n  __: {kind: noun, meaning: Empty}\nexpressions:\n  empty: {parts: [__], pattern: [noun], meaning: Empty, allowed_surfaces: ['ts:function']}\n")
+	view, err := OpenView(path, "toolbox")
 	if err != nil {
 		t.Fatal(err)
 	}

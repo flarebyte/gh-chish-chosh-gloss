@@ -21,9 +21,14 @@ semantic-cache-reuse,Semantic lookup is enabled and the glossary and model are u
 semantic-cache-refresh,Semantic lookup has a populated cache,Edit or remove an indexed entry or change the model identity and repeat lookup,Rank only current entries using vectors valid for the current inputs and model,naming.semantic
 semantic-offline-index,No embedding cache exists and Ollama is unavailable,Run a lexical search and exact advice,Return the expected lexical results and advice without building an embedding index,naming.semantic
 extension-entry,Apple Silicon macOS with GitHub CLI and the locally built Go extension installed,Run gh chish-chosh-gloss validate and gh gloss validate with the alias configured,Both commands dispatch to the same extension and validation succeeds offline,cli
-glossary-file-override,A child directory has no glossary.yaml and the parent has a valid fixture,Run gh gloss validate --glossary ../glossary.yaml from the child,Exit zero using the selected file,glossary
-glossary-no-parent-search,A child directory has no glossary.yaml and the parent has a valid fixture,Run gh gloss validate from the child without an override,Exit 1 and report the child glossary path on stderr with empty stdout,glossary
-glossary-duplicate-key,The selected fixture repeats an atom ID in the atoms mapping,Run gh gloss validate,Exit 1 and identify the duplicate key on stderr with empty stdout,glossary
+glossary-user-config,A valid user config points to a directory containing valid entry files,Run gh gloss validate from two unrelated project directories,Exit zero in both directories using the same configured glossary,glossary
+glossary-dir-override,The user config points to one valid directory and an override points to another valid directory,Run gh gloss validate --glossary-dir PATH,Validate only the explicitly selected directory,glossary
+glossary-no-project-search,The current project contains glossary files but the configured user glossary is absent,Run gh gloss validate,Fail with the configured glossary path and do not read project-local files,glossary
+glossary-missing-config,No user config exists and no override is supplied,Run gh gloss validate,Fail with an actionable diagnostic naming the config path and setup instructions,glossary
+glossary-empty-category,The configured glossary exists but has no compounds directory and no compound references,Run gh gloss validate,Exit zero with compounds treated as empty,glossary
+glossary-entry-isolation,The glossary contains two atom files,Update one atom,Only the target file changes and no index is written,glossary
+glossary-cross-file-reference,An expression file refers to an atom in another file,Validate and then try deleting the referenced atom,Validation succeeds and deletion fails without changing either file,glossary
+glossary-duplicate-key,The selected fixture repeats a field in an atom file,Run gh gloss validate,Exit 1 and identify the duplicate key on stderr with empty stdout,glossary
 phrase-normalization,A visible concept declares the alias authenticated user,Resolve the alias with uppercase letters and extra spaces,Return the same concept ID as the original alias,glossary
 invalid-command-usage,A valid glossary fixture is available,Run gh gloss validate with an unknown flag,Exit 2 and identify the invalid flag on stderr,cli
 concept-exact-advice,A phrase matches an eligible expression and is an alias for another preferred expression,Run gh gloss advise for that phrase,Return the exact expression and preserve its verb meaning,naming

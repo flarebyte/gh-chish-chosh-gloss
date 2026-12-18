@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const scopedFixture = "../../e2e/fixtures/scoped-glossary.yaml"
+const scopedFixture = "../../e2e/fixtures/scoped-glossary"
 
 func TestResolve(t *testing.T) {
 	cases := []struct {
@@ -71,12 +71,36 @@ func TestExplain(t *testing.T) {
 }
 
 func TestOpenViewValidatesBeforeFiltering(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "glossary.yaml")
+	path := t.TempDir()
 	data := "concepts:\n  hidden: {meaning: Hidden, projects: [other], preferred_expressions: [absent]}\n"
-	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
-		t.Fatal(err)
-	}
+	writeTestEntries(t, path, data)
 	if _, err := OpenView(path, "toolbox"); err == nil || !strings.Contains(err.Error(), "absent") {
 		t.Fatalf("OpenView error = %v; want missing reference error", err)
+	}
+}
+
+// writeTestEntries lays out compact in-memory test data as individual entry files.
+func writeTestEntries(t *testing.T, root, data string) {
+	t.Helper()
+	document, err := parse(strings.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	categories := document.Content[0].Content
+	for i := 0; i < len(categories); i += 2 {
+		directory := filepath.Join(root, categories[i].Value)
+		if err := os.Mkdir(directory, 0700); err != nil {
+			t.Fatal(err)
+		}
+		entries := categories[i+1].Content
+		for j := 0; j < len(entries); j += 2 {
+			var buffer strings.Builder
+			if err := encode(&buffer, entries[j+1]); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(directory, entries[j].Value+".yaml"), []byte(buffer.String()), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 }

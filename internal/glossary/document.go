@@ -1,4 +1,4 @@
-// Package glossary reads and maintains a single local glossary document.
+// Package glossary reads and maintains a directory of local glossary entries.
 package glossary
 
 import (

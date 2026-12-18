@@ -8,6 +8,7 @@ meta:
   import_files_list:
     - fmt
     - go.yaml.in/yaml/v3
+    - path/filepath
     - slices
   language: go
   purpose: Validates glossary categories, entry fields, references, and values.

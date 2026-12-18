@@ -1,4 +1,4 @@
-# First milestone command examples. Select a local glossary fixture before running them.
+# CLI examples. Select a local glossary fixture before running them.
 # After installing gh-chish-chosh-gloss, configure the local alias:
 # gh alias set gloss chish-chosh-gloss
 # Each example also works with gh chish-chosh-gloss in place of gh gloss.
@@ -54,32 +54,33 @@ gh gloss resolve "runner" --topic tooling
 gh gloss explain task_runner --topic tooling
 # Expected definition: Tool that runs a project task.
 
-# Implemented maintenance commands. These examples use an isolated fixture.
+# Maintenance commands. These examples select an isolated glossary directory.
 maintenance_dir=$(mktemp -d)
-maintenance_glossary="$maintenance_dir/glossary.yaml"
+maintenance_glossary="$maintenance_dir/glossary"
+mkdir -p "$maintenance_glossary"
 
-# Add an essential project term. The first create may initialize the file.
-gh gloss glossary create --glossary "$maintenance_glossary" atom user <<'YAML'
+# Add an essential project term. Create writes atoms/user.yaml.
+gh gloss glossary create --glossary-dir "$maintenance_glossary" atom user <<'YAML'
 kind: noun
 meaning: Person using the product.
 YAML
 
 # List atom IDs and read the YAML fields for a single entry.
-gh gloss glossary list --glossary "$maintenance_glossary" atom
+gh gloss glossary list --glossary-dir "$maintenance_glossary" atom
 # Expected stdout: user
-gh gloss glossary get --glossary "$maintenance_glossary" atom user
-# JSON output for scripts uses the same glossary file.
-gh gloss glossary list --glossary "$maintenance_glossary" --json atom
+gh gloss glossary get --glossary-dir "$maintenance_glossary" atom user
+# JSON output for scripts uses the same glossary directory.
+gh gloss glossary list --glossary-dir "$maintenance_glossary" --json atom
 # Expected stdout: ["user"]
-gh gloss glossary get --glossary "$maintenance_glossary" --json atom user
+gh gloss glossary get --glossary-dir "$maintenance_glossary" --json atom user
 # Expected stdout: {"kind":"noun","meaning":"Person using the product."}
 
 # Revise the complete entry while keeping its ID stable.
-gh gloss glossary update --glossary "$maintenance_glossary" --input-format json atom user <<'JSON'
+gh gloss glossary update --glossary-dir "$maintenance_glossary" --input-format json atom user <<'JSON'
 {"kind":"noun","meaning":"Person with access to the product."}
 JSON
 
 # Remove an unreferenced entry and validate the resulting glossary.
-gh gloss glossary delete --glossary "$maintenance_glossary" atom user
-gh gloss validate --glossary "$maintenance_glossary"
+gh gloss glossary delete --glossary-dir "$maintenance_glossary" atom user
+gh gloss validate --glossary-dir "$maintenance_glossary"
 # Expected exit status: 0. A referenced entry would be retained with a diagnostic.

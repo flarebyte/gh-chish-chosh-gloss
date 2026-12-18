@@ -14,7 +14,7 @@ import (
 func runAdvice(args []string, stdout, stderr io.Writer) int {
 	options, phrase, err := parseAdviceOptions(args)
 	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprintf(stdout, "Usage: %s advise [--glossary PATH] [--project ID] PHRASE --context CONTEXT --surface SURFACE [--format concise|explicit | --json]\n", invocation)
+		fmt.Fprintf(stdout, "Usage: %s advise [--glossary-dir PATH] [--project ID] PHRASE --context CONTEXT --surface SURFACE [--format concise|explicit | --json]\n", invocation)
 		return 0
 	}
 	if err != nil {

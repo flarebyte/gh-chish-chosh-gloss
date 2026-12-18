@@ -27,12 +27,24 @@ To use the shorter command, run `gh alias set gloss chish-chosh-gloss`.
 From a checkout, try a lookup against the bundled glossary. It prints `current_user`.
 
 ```sh
-gh chish-chosh-gloss resolve 'authenticated user' --project toolbox --glossary e2e/fixtures/scoped-glossary.yaml
+gh chish-chosh-gloss resolve 'authenticated user' --project toolbox --glossary-dir e2e/fixtures/scoped-glossary
 ```
 
 ## Maintain a glossary
 
-Gloss defaults to `./glossary.yaml`. The first `create` initializes the file. Entry kinds are `atom`, `compound`, `expression`, and `concept`.
+Create a shared glossary directory and its user config folder:
+
+```sh
+mkdir -p ~/glossary ~/.gh-chish-chosh-gloss
+```
+
+In `~/.gh-chish-chosh-gloss/config.yaml`, set the directory:
+
+```yaml
+glossary_dir: ~/glossary
+```
+
+Each entry has its own YAML file, such as `atoms/user.yaml`. Create makes the category directory when needed. Entry kinds are `atom`, `compound`, `expression`, and `concept`.
 
 ```sh
 printf 'kind: noun\nmeaning: Person using the product\n' | gh chish-chosh-gloss glossary create atom user
@@ -43,17 +55,22 @@ gh chish-chosh-gloss glossary delete atom user
 gh chish-chosh-gloss validate
 ```
 
-Add `--glossary PATH` after the action to select another file. `create` and `update` read the entry's YAML fields from stdin. `update` replaces the complete entry. Maintenance commands operate across project and topic scopes, including deprecated entries. Deletion fails if other entries still refer to the target.
+Use `--glossary-dir PATH` to select a directory for one command and bypass the
+home config. A relative override starts from the working directory. In the
+config, relative paths start from the config file's directory, and `~/` expands
+to your home directory.
 
-For scripts, pass `--input-format json` to `create` or `update` to read a JSON object from stdin. Use `get --json` for an entry object or `list --json` for an array of IDs. The glossary file is always YAML.
+For maintenance, place flags after the action and before the entry kind. `create` and `update` read the entry's YAML fields from stdin. `update` replaces the complete entry. Maintenance commands operate across project and topic scopes, including deprecated entries. Deletion fails if other entries still refer to the target.
+
+For scripts, pass `--input-format json` to `create` or `update` to read a JSON object from stdin. Use `get --json` for an entry object or `list --json` for an array of IDs. Entry files are always YAML.
 
 ## Look up a concept
 
 `resolve` returns a concept ID for a visible exact ID or a unique alias. `explain` takes the exact ID and shows the definition and visible preferred expressions. Both use the current directory's name as the project ID unless you pass `--project`. Use `--topic` to narrow either command to one topic.
 
 ```sh
-gh chish-chosh-gloss resolve 'authenticated user' --glossary e2e/fixtures/scoped-glossary.yaml
-gh chish-chosh-gloss explain task_runner --glossary e2e/fixtures/scoped-glossary.yaml --project toolbox --topic tooling
+gh chish-chosh-gloss resolve 'authenticated user' --glossary-dir e2e/fixtures/scoped-glossary
+gh chish-chosh-gloss explain task_runner --glossary-dir e2e/fixtures/scoped-glossary --project toolbox --topic tooling
 ```
 
 ## Inspect visible glossary entries
@@ -66,9 +83,9 @@ case-sensitive ID; a query matching several fields still lists an entry once.
 Add `--deprecated` to restrict matches to deprecated entries.
 
 ```sh
-gh chish-chosh-gloss stats --glossary glossary.yaml
-gh chish-chosh-gloss search user --glossary glossary.yaml
-gh chish-chosh-gloss search user --deprecated --glossary glossary.yaml
+gh chish-chosh-gloss stats
+gh chish-chosh-gloss search user
+gh chish-chosh-gloss search user --deprecated
 ```
 
 Both commands use the current directory name as the project ID by default.
@@ -97,14 +114,16 @@ trial procedure.
 
 `advise` matches a phrase to a visible glossary expression or a unique concept
 alias, then checks that the selected expression is allowed for the requested
-target. The initial targets are `ts:function`, `api:route`, and `sql:column`.
+target. The supported targets are `ts:function`, `api:route`, and `sql:column`.
 The default output is just the preferred name. Use `--format explicit` to show
 authored meaning and eligible alternatives, or `--json` for structured output.
 
+Run the naming examples below from the repository root to use the bundled fixture.
+
 ```sh
-gh chish-chosh-gloss advise 'get user' --context ts --surface function
-gh chish-chosh-gloss advise 'authenticated user' --context api --surface route --format explicit
-gh chish-chosh-gloss advise 'get user' --context ts --surface function --json
+gh chish-chosh-gloss advise 'get user' --context ts --surface function --glossary-dir e2e/fixtures/naming-glossary --project toolbox
+gh chish-chosh-gloss advise 'authenticated user' --context api --surface route --format explicit --glossary-dir e2e/fixtures/naming-glossary --project toolbox
+gh chish-chosh-gloss advise 'get user' --context ts --surface function --json --glossary-dir e2e/fixtures/naming-glossary --project toolbox
 ```
 
 Advice uses only the local glossary and works offline. It does not reorder
@@ -119,8 +138,8 @@ object per phrase. Batch mode requires `--json`; if any item fails, it returns
 no partial results and reports the item's zero-based index.
 
 ```sh
-gh chish-chosh-gloss generate 'get current user' --surfaces ts:function,api:route,sql:column
-printf '["get user", "fetch user"]\n' | gh chish-chosh-gloss advise-batch --context ts --surface function --json
+gh chish-chosh-gloss generate 'get current user' --surfaces ts:function,api:route,sql:column --glossary-dir e2e/fixtures/naming-glossary --project toolbox
+printf '["get user", "fetch user"]\n' | gh chish-chosh-gloss advise-batch --context ts --surface function --json --glossary-dir e2e/fixtures/naming-glossary --project toolbox
 ```
 
 ![Chimera atop a tower of books](./doc/chish-chosh-gloss-hero.png)

@@ -1,0 +1,4 @@
+parts: [get, user]
+pattern: [verb, noun]
+meaning: read a user for a database column
+allowed_surfaces: ["sql:column"]

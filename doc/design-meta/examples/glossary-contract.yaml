@@ -1,27 +1,64 @@
-status: Proposed first-milestone baseline
-
 discovery:
-  default_file: ./glossary.yaml
-  override: --glossary <path>
+  user_config:
+    default_path: ~/.gh-chish-chosh-gloss/config.yaml
+    format: One YAML document containing a mapping with one required string field named glossary_dir
+    example: |
+      glossary_dir: ~/glossary
+    purpose: Select one glossary directory shared by CLI invocations across projects on this computer.
+  default_directory: Value of glossary_dir in the user config
+  layout:
+    atoms: atoms/user.yaml
+    compounds: compounds/user_name.yaml
+    expressions: expressions/get_user.yaml
+    concepts: concepts/current_user.yaml
+  override: --glossary-dir <path>
   rules:
-    - Load one file. Resolve a relative override against the invocation directory.
+    - Discover immediate *.yaml files in the four category directories and load them as one logical glossary. No index or manifest is required. A missing category directory represents an empty category.
+    - Resolve a relative glossary_dir in the user config against the directory containing the config file. Expand a leading ~/ to the user's home directory.
+    - Resolve a relative --glossary-dir override against the invocation directory.
+    - Do not search the invocation directory or parent directories for glossary files.
+    - Keep the glossary outside individual project repositories by default so projects share the same local vocabulary without storing copies in Git.
     - For project-filtered commands, use the invocation directory basename as the active project unless --project supplies an ID.
-    - Selecting a glossary file leaves the active project unchanged.
-    - Nested directories use the same rule. Use explicit flags when the glossary or project lives elsewhere.
-    - A missing file fails with a diagnostic naming the attempted path. The first successful glossary create can initialize it.
+    - Selecting a glossary directory leaves the active project unchanged.
+    - Nested invocation directories use the same project rule. Use explicit flags when selecting another glossary directory or project.
+    - A missing config, invalid config, or missing glossary directory fails with a diagnostic naming the attempted path. For missing paths, explain how to set up the config or directory.
+    - An explicit --glossary-dir override takes precedence over user config.
+
+entry_file_examples:
+  atoms/get.yaml: |
+    kind: verb
+    meaning: Read a value that is already available.
+  atoms/user.yaml: |
+    kind: noun
+    meaning: Person using the product.
+  atoms/name.yaml: |
+    kind: noun
+    meaning: Human-readable label.
+  compounds/user_name.yaml: |
+    parts: [user, name]
+    meaning: Human-readable name of a user.
+  expressions/get_user.yaml: |
+    pattern: [verb, noun]
+    parts: [get, user]
+    meaning: Read the user from the current context.
+    allowed_surfaces: ["ts:function"]
+  concepts/current_user.yaml: |
+    meaning: The user associated with the active session.
+    aliases: [authenticated user]
+    preferred_expressions: [get_user]
 
 schema:
-  document: One YAML document containing a mapping.
+  document: Each file contains one YAML mapping of entry fields. The directory determines the category and the filename stem is the entry ID. IDs must be nonempty filename components without whitespace. The dot and double dot names are reserved.
   categories:
     atoms: Map IDs to kind and meaning, with optional project scope and topics.
     compounds: Map IDs to ordered parts and meaning.
     expressions: Map IDs to ordered parts, pattern, meaning and allowed_surfaces.
     concepts: Map IDs to meaning and optional aliases, preferred_expressions, project scope and topics.
   rules:
-    - An omitted category is empty. A present category must be a mapping.
+    - Resolve references across all entry files. Reject filenames that collide on a case insensitive filesystem.
     - Require fields for each entry and reject unknown fields, unexpected types and unresolved references.
     - Entry-level metadata may include deprecated with a boolean value.
-    - Validate the complete document before applying project or topic filters.
+    - Validate the complete glossary before applying project or topic filters.
     - Keep scope declarations consistent with the project's existing global and projects rules.
     - Validate allowed_surfaces against the complete target IDs in the rendering contract.
 
@@ -43,18 +80,17 @@ diagnostics:
     2: Invalid command usage, such as an unknown flag or a missing required argument.
 
 maintenance:
-  status: Implemented single-entry maintenance. See cli.sh for examples.
   entry_identity: Each entry is addressed by its kind and existing case-sensitive ID.
-  read_scope: Maintainers can inspect all records in the selected file, including scoped and deprecated entries.
-  storage: The selected glossary file always uses YAML, regardless of the CLI payload format.
+  read_scope: Maintainers can inspect all records in the selected glossary directory, including scoped and deprecated entries.
+  storage: Entry files always use YAML, regardless of the CLI payload format.
   input: Create and update read one entry mapping from stdin. Use --input-format json for a JSON object. YAML is the default and may be selected with --input-format yaml. Update replaces the fields and preserves the ID.
   output: Get emits an entry mapping and list emits one ID per line by default. Use --json for an entry object or an array of IDs. Successful mutations leave stdout empty.
   invariants:
-    - Preserve unrelated entries. Creating a duplicate or updating a missing entry fails.
-    - Validate the resulting document before publishing the edit. A rejected edit leaves the original file intact.
+    - Create the category directory if needed. Create and update write only the target entry file. Delete removes only the target entry file. Preserve unrelated entries. Creating a duplicate or updating a missing entry fails.
+    - Validate the resulting glossary before publishing the edit. A rejected edit leaves all entry files intact.
     - Reject removal while any surviving glossary entry refers to the target. Report the reference and let the maintainer decide how to resolve it.
     - Maintainers can mark a term deprecated when it needs to remain available for review or migration.
 
 deferred:
-  - Multiple glossary sources and merge precedence.
-  - Parent-directory discovery and project-root detection.
+  - Multiple configured glossary directories and merge precedence.
+  - Automatic project-root detection; the invocation directory remains the project context.

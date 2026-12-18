@@ -12,7 +12,6 @@ meta:
     - equalStrings
   import_files_list:
     - errors
-    - os
     - reflect
     - strings
     - testing

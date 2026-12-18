@@ -1,4 +1,4 @@
-first_milestone:
+naming:
   advice:
     command: gh gloss advise --json
     output: One JSON object with preferred, alternatives and notes.
@@ -29,8 +29,8 @@ first_milestone:
 glossary_maintenance:
   input: Create and update with --input-format json accept exactly one JSON object on stdin. The positional kind and ID identify the entry. The object contains only its fields.
   output: Get with --json emits the entry fields as one JSON object. List with --json emits a lexically sorted array of IDs for the selected kind or an empty array when there are no matches.
-  parity: JSON and YAML inputs use the same entry fields, validation and reference checks. The glossary file remains YAML.
-  errors: Return exit 2 for invalid JSON syntax, duplicate object keys, a non-object root or extra input after the object. Return exit 1 if the edit violates the glossary contract. Write diagnostics to stderr, leave stdout empty and preserve the file on failure.
+  parity: JSON and YAML inputs use the same entry fields, validation and reference checks. Each glossary entry file remains YAML.
+  errors: Return exit 2 for invalid JSON syntax, duplicate object keys, a non-object root or extra input after the object. Return exit 1 if the edit violates the glossary contract. Write diagnostics to stderr, leave stdout empty and preserve all entry files on failure.
 
 later_semantic_trial:
   proposed_command: gh gloss search --semantic --json

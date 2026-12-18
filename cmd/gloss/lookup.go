@@ -17,7 +17,7 @@ func runLookup(action string, args []string, stdout, stderr io.Writer) int {
 		if action == "explain" {
 			operandName = "CONCEPT"
 		}
-		fmt.Fprintf(stdout, "Usage: %s %s [--glossary PATH] [--project ID] [--topic ID] %s\n",
+		fmt.Fprintf(stdout, "Usage: %s %s [--glossary-dir PATH] [--project ID] [--topic ID] %s\n",
 			invocation, action, operandName)
 		return 0
 	}

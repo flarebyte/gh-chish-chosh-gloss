@@ -1,0 +1,4 @@
+parts: [fetch, user]
+pattern: [verb, noun]
+meaning: retrieve a user from a remote source
+allowed_surfaces: ["ts:function"]

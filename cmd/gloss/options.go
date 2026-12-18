@@ -39,7 +39,7 @@ type optionPolicy struct {
 }
 
 func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, error) {
-	options := commandOptions{path: "./glossary.yaml"}
+	options := commandOptions{}
 	for len(args) > 0 {
 		arg := args[0]
 		args = args[1:]
@@ -56,7 +56,7 @@ func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, er
 		}
 		name, value, inline := strings.Cut(arg, "=")
 		switch name {
-		case "--glossary", "--project", "--topic", "--context", "--surface", "--format", "--surfaces":
+		case "--glossary-dir", "--project", "--topic", "--context", "--surface", "--format", "--surfaces":
 			if name == "--topic" && !policy.topic {
 				return options, fmt.Errorf("unknown flag %q", name)
 			}
@@ -75,11 +75,11 @@ func parseCommandOptions(args []string, policy optionPolicy) (commandOptions, er
 				}
 				value, args = args[0], args[1:]
 			}
-			if strings.TrimSpace(value) == "" || (name != "--glossary" && strings.ContainsFunc(value, unicode.IsSpace)) {
+			if strings.TrimSpace(value) == "" || (name != "--glossary-dir" && strings.ContainsFunc(value, unicode.IsSpace)) {
 				return options, fmt.Errorf("invalid value for %s", name)
 			}
 			switch name {
-			case "--glossary":
+			case "--glossary-dir":
 				options.path = value
 			case "--project":
 				options.project = value
@@ -144,7 +144,11 @@ func openProjectView(path, project string) (*glossary.View, string, error) {
 		}
 		project = filepath.Base(directory)
 	}
-	view, err := glossary.OpenView(path, project)
+	directory, err := glossaryDirectory(path)
+	if err != nil {
+		return nil, "", err
+	}
+	view, err := glossary.OpenView(directory, project)
 	return view, project, err
 }
 

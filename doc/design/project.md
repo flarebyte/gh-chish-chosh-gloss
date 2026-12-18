@@ -1,40 +1,8 @@
 # Chish Chosh Gloss specification
 
-## Overview and milestones
+## Overview
 
 ### Specification sources
-
-#### Milestones
-
-```yaml
-first_milestone: Local glossary GitHub CLI extension
-
-first_milestone_scope: >-
-  Build a Go extension and verify gh chish-chosh-gloss and its gh gloss alias on Apple Silicon macOS.
-  Support the first-milestone examples in cli.sh against a local YAML glossary. Include project selection
-  from the working directory, the explicit project override, and visibility for atoms and
-  concepts. Provide concise, explicit and JSON advice, multi-surface generation, batch advice,
-  concept resolution and explanation with optional topic filtering, glossary counts, lexical
-  search with deprecation filtering, and whole-glossary validation.
-  Advice uses eligible curated expressions and reports a diagnostic when there is no match.
-
-maintenance_baseline: >-
-  The single-entry maintenance commands and whole-file validation are implemented. Maintainers
-  can also edit YAML directly and run validate. See the maintenance examples in cli.sh.
-
-verification: >-
-  Use the corresponding normal and edge cases in cli-usecases.csv. Use acceptance.csv
-  for cross-cutting behavior, including invalid references, exact advice, project overrides,
-  and visibility. Verify with CLI subprocesses and Ollama unavailable. The proposed starting
-  convention is one glossary.yaml in the working directory or an explicit --glossary path.
-
-later_milestones: >-
-  Evaluate embedding-assisted search against the lexical baseline. Consider a semantic
-  fallback for unresolved phrases after defining ranking, confidence and failure behavior.
-  Semantic retrieval suggests existing glossary entries and applies the same visibility,
-  validation and rendering rules as the local CLI. Evaluate opt-in local dictionary composition
-  separately under the glossary coverage decision.
-```
 
 #### Open decisions
 
@@ -73,7 +41,7 @@ glossary_behavior: >-
   database columns.
 
 curation: >-
-  Curate essential project terms and naming distinctions. The first advice milestone uses
+  Curate essential project terms and naming distinctions. Advice uses
   eligible local glossary expressions and reports a no-match diagnostic for uncovered names.
   The glossary coverage decision describes the later opt-in composition pilot.
 
@@ -149,9 +117,14 @@ topics:
 | Edit or remove an indexed entry or change the model identity and repeat lookup | naming.semantic | Rank only current entries using vectors valid for the current inputs and model | semantic-cache-refresh | Semantic lookup has a populated cache |
 | Run a lexical search and exact advice | naming.semantic | Return the expected lexical results and advice without building an embedding index | semantic-offline-index | No embedding cache exists and Ollama is unavailable |
 | Run gh chish-chosh-gloss validate and gh gloss validate with the alias configured | cli | Both commands dispatch to the same extension and validation succeeds offline | extension-entry | Apple Silicon macOS with GitHub CLI and the locally built Go extension installed |
-| Run gh gloss validate --glossary ../glossary.yaml from the child | glossary | Exit zero using the selected file | glossary-file-override | A child directory has no glossary.yaml and the parent has a valid fixture |
-| Run gh gloss validate from the child without an override | glossary | Exit 1 and report the child glossary path on stderr with empty stdout | glossary-no-parent-search | A child directory has no glossary.yaml and the parent has a valid fixture |
-| Run gh gloss validate | glossary | Exit 1 and identify the duplicate key on stderr with empty stdout | glossary-duplicate-key | The selected fixture repeats an atom ID in the atoms mapping |
+| Run gh gloss validate from two unrelated project directories | glossary | Exit zero in both directories using the same configured glossary | glossary-user-config | A valid user config points to a directory containing valid entry files |
+| Run gh gloss validate --glossary-dir PATH | glossary | Validate only the explicitly selected directory | glossary-dir-override | The user config points to one valid directory and an override points to another valid directory |
+| Run gh gloss validate | glossary | Fail with the configured glossary path and do not read project-local files | glossary-no-project-search | The current project contains glossary files but the configured user glossary is absent |
+| Run gh gloss validate | glossary | Fail with an actionable diagnostic naming the config path and setup instructions | glossary-missing-config | No user config exists and no override is supplied |
+| Run gh gloss validate | glossary | Exit zero with compounds treated as empty | glossary-empty-category | The configured glossary exists but has no compounds directory and no compound references |
+| Update one atom | glossary | Only the target file changes and no index is written | glossary-entry-isolation | The glossary contains two atom files |
+| Validate and then try deleting the referenced atom | glossary | Validation succeeds and deletion fails without changing either file | glossary-cross-file-reference | An expression file refers to an atom in another file |
+| Run gh gloss validate | glossary | Exit 1 and identify the duplicate key on stderr with empty stdout | glossary-duplicate-key | The selected fixture repeats a field in an atom file |
 | Resolve the alias with uppercase letters and extra spaces | glossary | Return the same concept ID as the original alias | phrase-normalization | A visible concept declares the alias authenticated user |
 | Run gh gloss validate with an unknown flag | cli | Exit 2 and identify the invalid flag on stderr | invalid-command-usage | A valid glossary fixture is available |
 | Run gh gloss advise for that phrase | naming | Return the exact expression and preserve its verb meaning | concept-exact-advice | A phrase matches an eligible expression and is an alias for another preferred expression |
@@ -399,30 +372,67 @@ precedence:
 #### Glossary loading and validation
 
 ```yaml
-status: Proposed first-milestone baseline
-
 discovery:
-  default_file: ./glossary.yaml
-  override: --glossary <path>
+  user_config:
+    default_path: ~/.gh-chish-chosh-gloss/config.yaml
+    format: One YAML document containing a mapping with one required string field named glossary_dir
+    example: |
+      glossary_dir: ~/glossary
+    purpose: Select one glossary directory shared by CLI invocations across projects on this computer.
+  default_directory: Value of glossary_dir in the user config
+  layout:
+    atoms: atoms/user.yaml
+    compounds: compounds/user_name.yaml
+    expressions: expressions/get_user.yaml
+    concepts: concepts/current_user.yaml
+  override: --glossary-dir <path>
   rules:
-    - Load one file. Resolve a relative override against the invocation directory.
+    - Discover immediate *.yaml files in the four category directories and load them as one logical glossary. No index or manifest is required. A missing category directory represents an empty category.
+    - Resolve a relative glossary_dir in the user config against the directory containing the config file. Expand a leading ~/ to the user's home directory.
+    - Resolve a relative --glossary-dir override against the invocation directory.
+    - Do not search the invocation directory or parent directories for glossary files.
+    - Keep the glossary outside individual project repositories by default so projects share the same local vocabulary without storing copies in Git.
     - For project-filtered commands, use the invocation directory basename as the active project unless --project supplies an ID.
-    - Selecting a glossary file leaves the active project unchanged.
-    - Nested directories use the same rule. Use explicit flags when the glossary or project lives elsewhere.
-    - A missing file fails with a diagnostic naming the attempted path. The first successful glossary create can initialize it.
+    - Selecting a glossary directory leaves the active project unchanged.
+    - Nested invocation directories use the same project rule. Use explicit flags when selecting another glossary directory or project.
+    - A missing config, invalid config, or missing glossary directory fails with a diagnostic naming the attempted path. For missing paths, explain how to set up the config or directory.
+    - An explicit --glossary-dir override takes precedence over user config.
+
+entry_file_examples:
+  atoms/get.yaml: |
+    kind: verb
+    meaning: Read a value that is already available.
+  atoms/user.yaml: |
+    kind: noun
+    meaning: Person using the product.
+  atoms/name.yaml: |
+    kind: noun
+    meaning: Human-readable label.
+  compounds/user_name.yaml: |
+    parts: [user, name]
+    meaning: Human-readable name of a user.
+  expressions/get_user.yaml: |
+    pattern: [verb, noun]
+    parts: [get, user]
+    meaning: Read the user from the current context.
+    allowed_surfaces: ["ts:function"]
+  concepts/current_user.yaml: |
+    meaning: The user associated with the active session.
+    aliases: [authenticated user]
+    preferred_expressions: [get_user]
 
 schema:
-  document: One YAML document containing a mapping.
+  document: Each file contains one YAML mapping of entry fields. The directory determines the category and the filename stem is the entry ID. IDs must be nonempty filename components without whitespace. The dot and double dot names are reserved.
   categories:
     atoms: Map IDs to kind and meaning, with optional project scope and topics.
     compounds: Map IDs to ordered parts and meaning.
     expressions: Map IDs to ordered parts, pattern, meaning and allowed_surfaces.
     concepts: Map IDs to meaning and optional aliases, preferred_expressions, project scope and topics.
   rules:
-    - An omitted category is empty. A present category must be a mapping.
+    - Resolve references across all entry files. Reject filenames that collide on a case insensitive filesystem.
     - Require fields for each entry and reject unknown fields, unexpected types and unresolved references.
     - Entry-level metadata may include deprecated with a boolean value.
-    - Validate the complete document before applying project or topic filters.
+    - Validate the complete glossary before applying project or topic filters.
     - Keep scope declarations consistent with the project's existing global and projects rules.
     - Validate allowed_surfaces against the complete target IDs in the rendering contract.
 
@@ -444,27 +454,26 @@ diagnostics:
     2: Invalid command usage, such as an unknown flag or a missing required argument.
 
 maintenance:
-  status: Implemented single-entry maintenance. See cli.sh for examples.
   entry_identity: Each entry is addressed by its kind and existing case-sensitive ID.
-  read_scope: Maintainers can inspect all records in the selected file, including scoped and deprecated entries.
-  storage: The selected glossary file always uses YAML, regardless of the CLI payload format.
+  read_scope: Maintainers can inspect all records in the selected glossary directory, including scoped and deprecated entries.
+  storage: Entry files always use YAML, regardless of the CLI payload format.
   input: Create and update read one entry mapping from stdin. Use --input-format json for a JSON object. YAML is the default and may be selected with --input-format yaml. Update replaces the fields and preserves the ID.
   output: Get emits an entry mapping and list emits one ID per line by default. Use --json for an entry object or an array of IDs. Successful mutations leave stdout empty.
   invariants:
-    - Preserve unrelated entries. Creating a duplicate or updating a missing entry fails.
-    - Validate the resulting document before publishing the edit. A rejected edit leaves the original file intact.
+    - Create the category directory if needed. Create and update write only the target entry file. Delete removes only the target entry file. Preserve unrelated entries. Creating a duplicate or updating a missing entry fails.
+    - Validate the resulting glossary before publishing the edit. A rejected edit leaves all entry files intact.
     - Reject removal while any surviving glossary entry refers to the target. Report the reference and let the maintainer decide how to resolve it.
     - Maintainers can mark a term deprecated when it needs to remain available for review or migration.
 
 deferred:
-  - Multiple glossary sources and merge precedence.
-  - Parent-directory discovery and project-root detection.
+  - Multiple configured glossary directories and merge precedence.
+  - Automatic project-root detection; the invocation directory remains the project context.
 ```
 
 #### JSON output contract
 
 ```yaml
-first_milestone:
+naming:
   advice:
     command: gh gloss advise --json
     output: One JSON object with preferred, alternatives and notes.
@@ -495,8 +504,8 @@ first_milestone:
 glossary_maintenance:
   input: Create and update with --input-format json accept exactly one JSON object on stdin. The positional kind and ID identify the entry. The object contains only its fields.
   output: Get with --json emits the entry fields as one JSON object. List with --json emits a lexically sorted array of IDs for the selected kind or an empty array when there are no matches.
-  parity: JSON and YAML inputs use the same entry fields, validation and reference checks. The glossary file remains YAML.
-  errors: Return exit 2 for invalid JSON syntax, duplicate object keys, a non-object root or extra input after the object. Return exit 1 if the edit violates the glossary contract. Write diagnostics to stderr, leave stdout empty and preserve the file on failure.
+  parity: JSON and YAML inputs use the same entry fields, validation and reference checks. Each glossary entry file remains YAML.
+  errors: Return exit 2 for invalid JSON syntax, duplicate object keys, a non-object root or extra input after the object. Return exit 1 if the edit violates the glossary contract. Write diagnostics to stderr, leave stdout empty and preserve all entry files on failure.
 
 later_semantic_trial:
   proposed_command: gh gloss search --semantic --json
@@ -555,8 +564,6 @@ failure_codes:
 #### Semantic search model and ranking
 
 ```yaml
-delivery: Follow-up after the local CLI milestone
-command: gh gloss search <query> --semantic --json
 
 model:
   backend: Local Ollama /api/embed
@@ -605,24 +612,24 @@ verification:
 
 #### Use cases
 
-| behavior | concept | delivery | id | user |
-| --- | --- | --- | --- | --- |
-| Get a preferred name for a phrase on a specific surface | naming | First milestone | advise | Developer |
-| Detect invalid references and rules before distributing a glossary | glossary | First milestone | validate | Glossary maintainer |
-| Count visible entries and search for terms including deprecated matches | glossary | First milestone | curate | Glossary maintainer |
-| Resolve a phrase or synonym and explain the concept and preferred expressions | glossary | First milestone | resolve | Developer |
-| Generate corresponding names for multiple surfaces | naming | First milestone | generate | Developer |
-| Consume structured advice and submit batches | cli | First milestone | automate | Script or AI agent |
-| Find relevant glossary expressions for a phrase without an exact match | naming.semantic | Later | semantic | Developer |
-| Reuse a glossary across projects while controlling which atoms and concepts each project can see | glossary.scope | First milestone | scope | Glossary maintainer |
-| Resolve a phrase or explain a concept in a topic such as tooling | glossary.topics | First milestone | topic-lookup | Developer |
-| Add, inspect, revise and remove essential vocabulary in a selected glossary | glossary | Implemented | maintain | Glossary maintainer |
+| behavior | concept | id | user |
+| --- | --- | --- | --- |
+| Get a preferred name for a phrase on a specific surface | naming | advise | Developer |
+| Detect invalid references and rules before distributing a glossary | glossary | validate | Glossary maintainer |
+| Count visible entries and search for terms including deprecated matches | glossary | curate | Glossary maintainer |
+| Resolve a phrase or synonym and explain the concept and preferred expressions | glossary | resolve | Developer |
+| Generate corresponding names for multiple surfaces | naming | generate | Developer |
+| Consume structured advice and submit batches | cli | automate | Script or AI agent |
+| Find relevant glossary expressions for a phrase without an exact match | naming.semantic | semantic | Developer |
+| Reuse a glossary across projects while controlling which atoms and concepts each project can see | glossary.scope | scope | Glossary maintainer |
+| Resolve a phrase or explain a concept in a topic such as tooling | glossary.topics | topic-lookup | Developer |
+| Add, inspect, revise and remove essential vocabulary in a selected glossary | glossary | maintain | Glossary maintainer |
 
 ## Usage and draft contracts
 
 ### Specification sources
 
-#### Draft atoms
+#### Atom vocabulary (grouped for illustration)
 
 ```yaml
 atoms:
@@ -646,10 +653,10 @@ atoms:
     meaning: "human-readable label for an entity"
 ```
 
-#### First milestone examples and implemented maintenance commands
+#### CLI usage and directory maintenance
 
 ```bash
-# First milestone command examples. Select a local glossary fixture before running them.
+# CLI examples. Select a local glossary fixture before running them.
 # After installing gh-chish-chosh-gloss, configure the local alias:
 # gh alias set gloss chish-chosh-gloss
 # Each example also works with gh chish-chosh-gloss in place of gh gloss.
@@ -705,34 +712,35 @@ gh gloss resolve "runner" --topic tooling
 gh gloss explain task_runner --topic tooling
 # Expected definition: Tool that runs a project task.
 
-# Implemented maintenance commands. These examples use an isolated fixture.
+# Maintenance commands. These examples select an isolated glossary directory.
 maintenance_dir=$(mktemp -d)
-maintenance_glossary="$maintenance_dir/glossary.yaml"
+maintenance_glossary="$maintenance_dir/glossary"
+mkdir -p "$maintenance_glossary"
 
-# Add an essential project term. The first create may initialize the file.
-gh gloss glossary create --glossary "$maintenance_glossary" atom user <<'YAML'
+# Add an essential project term. Create writes atoms/user.yaml.
+gh gloss glossary create --glossary-dir "$maintenance_glossary" atom user <<'YAML'
 kind: noun
 meaning: Person using the product.
 YAML
 
 # List atom IDs and read the YAML fields for a single entry.
-gh gloss glossary list --glossary "$maintenance_glossary" atom
+gh gloss glossary list --glossary-dir "$maintenance_glossary" atom
 # Expected stdout: user
-gh gloss glossary get --glossary "$maintenance_glossary" atom user
-# JSON output for scripts uses the same glossary file.
-gh gloss glossary list --glossary "$maintenance_glossary" --json atom
+gh gloss glossary get --glossary-dir "$maintenance_glossary" atom user
+# JSON output for scripts uses the same glossary directory.
+gh gloss glossary list --glossary-dir "$maintenance_glossary" --json atom
 # Expected stdout: ["user"]
-gh gloss glossary get --glossary "$maintenance_glossary" --json atom user
+gh gloss glossary get --glossary-dir "$maintenance_glossary" --json atom user
 # Expected stdout: {"kind":"noun","meaning":"Person using the product."}
 
 # Revise the complete entry while keeping its ID stable.
-gh gloss glossary update --glossary "$maintenance_glossary" --input-format json atom user <<'JSON'
+gh gloss glossary update --glossary-dir "$maintenance_glossary" --input-format json atom user <<'JSON'
 {"kind":"noun","meaning":"Person with access to the product."}
 JSON
 
 # Remove an unreferenced entry and validate the resulting glossary.
-gh gloss glossary delete --glossary "$maintenance_glossary" atom user
-gh gloss validate --glossary "$maintenance_glossary"
+gh gloss glossary delete --glossary-dir "$maintenance_glossary" atom user
+gh gloss validate --glossary-dir "$maintenance_glossary"
 # Expected exit status: 0. A referenced entry would be retained with a diagnostic.
 ```
 
@@ -796,7 +804,7 @@ Deprecated entries: 0
 ]
 ```
 
-#### Draft compounds
+#### Compound vocabulary (grouped for illustration)
 
 ```yaml
 compounds:
@@ -805,7 +813,7 @@ compounds:
     meaning: "human-readable user name"
 ```
 
-#### Example concepts
+#### Concept vocabulary (grouped for illustration)
 
 ```yaml
 concepts:
@@ -823,7 +831,7 @@ concepts:
     topics: [product]
 ```
 
-#### Draft expressions
+#### Expression vocabulary (grouped for illustration)
 
 ```yaml
 expressions:

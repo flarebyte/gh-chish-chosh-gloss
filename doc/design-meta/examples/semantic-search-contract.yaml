@@ -1,5 +1,3 @@
-delivery: Follow-up after the local CLI milestone
-command: gh gloss search <query> --semantic --json
 
 model:
   backend: Local Ollama /api/embed

@@ -2,7 +2,7 @@ package glossary
 
 import (
 	"encoding/json"
-	"errors"
+
 	"fmt"
 	"io"
 	"os"
@@ -13,17 +13,11 @@ import (
 )
 
 func loadValidated(path string) (*yaml.Node, error) {
-	file, err := os.Open(path)
+	root, err := loadDirectory(path)
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
-	document, err := parse(file)
-	if err != nil {
-		return nil, err
-	}
-	root := document.Content[0]
-	if err := validate(root); err != nil {
+	if err := validate(path, root); err != nil {
 		return nil, err
 	}
 	return root, nil
@@ -71,7 +65,7 @@ func Read(path, category, id string, output io.Writer, jsonOutput bool) error {
 	return encode(output, entry)
 }
 
-// Change applies one mutation under a sibling lock and publishes only valid YAML.
+// Change applies one mutation under a directory-wide lock and publishes only valid YAML.
 func Change(path, action, category, id string, input io.Reader, inputFormat string) error {
 	var replacement *yaml.Node
 	switch {
@@ -90,13 +84,14 @@ func Change(path, action, category, id string, input io.Reader, inputFormat stri
 		replacement = document.Content[0]
 	}
 
-	// Resolve the parent so relative paths and symlinked directories share a lock.
-	directory, err := filepath.EvalSymlinks(filepath.Dir(path))
-	if err != nil {
-		return err
+	if !slices.Contains(categories, category) || !validFilenameID(id) {
+		return fmt.Errorf("invalid glossary entry %s.%q", category, id)
 	}
-	path = filepath.Join(directory, filepath.Base(path))
-	lockPath := path + ".lock"
+	path, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return fmt.Errorf("%w; create the glossary directory", err)
+	}
+	lockPath := filepath.Join(path, ".glossary.lock")
 	lock, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return fmt.Errorf("acquire glossary lock: %w", err)
@@ -106,37 +101,13 @@ func Change(path, action, category, id string, input io.Reader, inputFormat stri
 		return err
 	}
 
-	document := &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{mappingNode()}}
-	mode := os.FileMode(0600)
-	info, err := os.Lstat(path)
-	switch {
-	case err == nil:
-		if !info.Mode().IsRegular() {
-			return errors.New("glossary must be a regular file")
-		}
-		file, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		document, err = parse(file)
-		closeErr := file.Close()
-		if err != nil {
-			return err
-		}
-		if closeErr != nil {
-			return closeErr
-		}
-		mode = info.Mode().Perm()
-	case action == "create" && errors.Is(err, os.ErrNotExist):
-		// The first create initializes the file.
-	default:
+	root, err := loadDirectory(path)
+	if err != nil {
 		return err
 	}
-
-	root := document.Content[0]
 	entries := field(root, category)
-	if entries != nil && entries.Kind != yaml.MappingNode {
-		return fmt.Errorf("%s: expected a mapping", category)
+	if err := checkCollision(entries, id); err != nil {
+		return err
 	}
 	index := fieldIndex(entries, id)
 	switch action {
@@ -160,10 +131,32 @@ func Change(path, action, category, id string, input io.Reader, inputFormat stri
 		}
 		entries.Content = slices.Delete(entries.Content, index, index+2)
 	}
-	if err := validate(root); err != nil {
+	if err := validate(path, root); err != nil {
 		return err
 	}
-	return replace(path, mode, document)
+	directory := filepath.Join(path, category)
+	target := filepath.Join(directory, id+".yaml")
+	if action == "delete" {
+		return os.Remove(target)
+	}
+	mode := os.FileMode(0600)
+	if action == "update" {
+		info, err := os.Stat(target)
+		if err != nil {
+			return err
+		}
+		mode = info.Mode().Perm()
+	} else {
+		if _, err := os.Lstat(target); err == nil {
+			return fmt.Errorf("%s already exists", target)
+		} else if !os.IsNotExist(err) {
+			return err
+		}
+		if err := os.Mkdir(directory, 0700); err != nil && !os.IsExist(err) {
+			return err
+		}
+	}
+	return replace(target, mode, replacement)
 }
 
 func replace(path string, mode os.FileMode, document *yaml.Node) error {

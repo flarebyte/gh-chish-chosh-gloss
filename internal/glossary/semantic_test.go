@@ -1,7 +1,6 @@
 package glossary
 
 import (
-	"os"
 	"reflect"
 	"testing"
 )
@@ -31,15 +30,13 @@ func TestSemanticExpressionsUsesVisibleEntriesInIDOrder(t *testing.T) {
 }
 
 func TestSemanticExpressionsFiltersDeprecatedAndKeepsEmptyWords(t *testing.T) {
-	path := t.TempDir() + "/glossary.yaml"
+	path := t.TempDir()
 	data := "atoms:\n  user: {kind: noun, meaning: Person}\n  ___: {kind: noun, meaning: Empty identifier}\n" +
 		"expressions:\n" +
 		"  current: {parts: [user], pattern: [noun], meaning: Current, allowed_surfaces: ['ts:function']}\n" +
 		"  legacy: {parts: [user], pattern: [noun], meaning: Legacy, allowed_surfaces: ['ts:function'], deprecated: true}\n" +
 		"  empty: {parts: [___], pattern: [noun], meaning: Empty words, allowed_surfaces: ['ts:function']}\n"
-	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	writeTestEntries(t, path, data)
 	view, err := OpenView(path, "toolbox")
 	if err != nil {
 		t.Fatal(err)

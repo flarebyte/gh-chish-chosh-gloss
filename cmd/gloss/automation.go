@@ -16,7 +16,7 @@ import (
 func runGenerate(args []string, stdout, stderr io.Writer) int {
 	options, phrase, targets, err := parseGenerateOptions(args)
 	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprintf(stdout, "Usage: %s generate [--glossary PATH] [--project ID] PHRASE --surfaces TARGET[,TARGET...]\n", invocation)
+		fmt.Fprintf(stdout, "Usage: %s generate [--glossary-dir PATH] [--project ID] PHRASE --surfaces TARGET[,TARGET...]\n", invocation)
 		return 0
 	}
 	if err != nil {
@@ -87,7 +87,7 @@ func parseTargetList(value string) ([]glossary.Target, error) {
 func runAdviceBatch(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	options, target, err := parseBatchOptions(args)
 	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprintf(stdout, "Usage: %s advise-batch --context CONTEXT --surface SURFACE --json [--glossary PATH] [--project ID] < phrases.json\n", invocation)
+		fmt.Fprintf(stdout, "Usage: %s advise-batch --context CONTEXT --surface SURFACE --json [--glossary-dir PATH] [--project ID] < phrases.json\n", invocation)
 		return 0
 	}
 	if err != nil {

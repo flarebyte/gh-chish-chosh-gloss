@@ -9,7 +9,6 @@ meta:
     - replace
   import_files_list:
     - encoding/json
-    - errors
     - fmt
     - go.yaml.in/yaml/v3
     - io

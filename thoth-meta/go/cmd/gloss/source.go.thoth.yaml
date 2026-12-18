@@ -1,0 +1,18 @@
+locator: cmd/gloss/source.go
+meta:
+  architecture_notes: Source selection is shared by maintenance and query commands. An explicit directory bypasses user configuration.
+  function_list:
+    - glossaryDirectory
+  import_files_list:
+    - errors
+    - fmt
+    - go.yaml.in/yaml/v3
+    - io
+    - os
+    - path/filepath
+    - strings
+  language: go
+  purpose: Selects the local glossary directory for CLI commands.
+  responsibilities:
+    - Reads the user YAML config and reports invalid or missing settings.
+    - Resolves the directory relative to the config location or the invocation directory as appropriate.

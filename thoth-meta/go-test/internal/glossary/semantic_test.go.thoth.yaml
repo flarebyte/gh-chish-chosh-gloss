@@ -4,7 +4,6 @@ meta:
     - TestSemanticExpressionsFiltersDeprecatedAndKeepsEmptyWords
     - TestSemanticExpressionsUsesVisibleEntriesInIDOrder
   import_files_list:
-    - os
     - reflect
     - testing
   language: go

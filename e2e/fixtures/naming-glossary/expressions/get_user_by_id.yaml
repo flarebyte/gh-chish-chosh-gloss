@@ -1,0 +1,4 @@
+parts: [get, user, byId]
+pattern: [verb, noun, qualifier]
+meaning: read a user selected by its identifier
+allowed_surfaces: ["ts:function", "api:route", "sql:column"]

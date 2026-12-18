@@ -1,0 +1,4 @@
+parts: [rename, user]
+pattern: [verb, noun]
+meaning: rename a user
+allowed_surfaces: ["ts:function"]

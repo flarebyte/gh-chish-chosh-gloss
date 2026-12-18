@@ -2,6 +2,7 @@ locator: cmd/gloss/glossary.go
 meta:
   architecture_notes: The command layer handles user input while persistence and validation remain in internal/glossary.
   function_list:
+    - flagSet
     - glossaryHelp
     - runGlossary
   import_files_list:
