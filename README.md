@@ -55,7 +55,12 @@ gh chish-chosh-gloss glossary delete atom user
 gh chish-chosh-gloss validate
 ```
 
-Add `--glossary-dir PATH` after the action to select another directory. `create` and `update` read the entry's YAML fields from stdin. `update` replaces the complete entry. Maintenance commands operate across project and topic scopes, including deprecated entries. Deletion fails if other entries still refer to the target.
+Use `--glossary-dir PATH` to select a directory for one command and bypass the
+home config. A relative override starts from the working directory. In the
+config, relative paths start from the config file's directory, and `~/` expands
+to your home directory.
+
+For maintenance, place flags after the action and before the entry kind. `create` and `update` read the entry's YAML fields from stdin. `update` replaces the complete entry. Maintenance commands operate across project and topic scopes, including deprecated entries. Deletion fails if other entries still refer to the target.
 
 For scripts, pass `--input-format json` to `create` or `update` to read a JSON object from stdin. Use `get --json` for an entry object or `list --json` for an array of IDs. Entry files are always YAML.
 
@@ -109,14 +114,16 @@ trial procedure.
 
 `advise` matches a phrase to a visible glossary expression or a unique concept
 alias, then checks that the selected expression is allowed for the requested
-target. The initial targets are `ts:function`, `api:route`, and `sql:column`.
+target. The supported targets are `ts:function`, `api:route`, and `sql:column`.
 The default output is just the preferred name. Use `--format explicit` to show
 authored meaning and eligible alternatives, or `--json` for structured output.
 
+Run the naming examples below from the repository root to use the bundled fixture.
+
 ```sh
-gh chish-chosh-gloss advise 'get user' --context ts --surface function
-gh chish-chosh-gloss advise 'authenticated user' --context api --surface route --format explicit
-gh chish-chosh-gloss advise 'get user' --context ts --surface function --json
+gh chish-chosh-gloss advise 'get user' --context ts --surface function --glossary-dir e2e/fixtures/naming-glossary --project toolbox
+gh chish-chosh-gloss advise 'authenticated user' --context api --surface route --format explicit --glossary-dir e2e/fixtures/naming-glossary --project toolbox
+gh chish-chosh-gloss advise 'get user' --context ts --surface function --json --glossary-dir e2e/fixtures/naming-glossary --project toolbox
 ```
 
 Advice uses only the local glossary and works offline. It does not reorder
@@ -131,8 +138,8 @@ object per phrase. Batch mode requires `--json`; if any item fails, it returns
 no partial results and reports the item's zero-based index.
 
 ```sh
-gh chish-chosh-gloss generate 'get current user' --surfaces ts:function,api:route,sql:column
-printf '["get user", "fetch user"]\n' | gh chish-chosh-gloss advise-batch --context ts --surface function --json
+gh chish-chosh-gloss generate 'get current user' --surfaces ts:function,api:route,sql:column --glossary-dir e2e/fixtures/naming-glossary --project toolbox
+printf '["get user", "fetch user"]\n' | gh chish-chosh-gloss advise-batch --context ts --surface function --json --glossary-dir e2e/fixtures/naming-glossary --project toolbox
 ```
 
 ![Chimera atop a tower of books](./doc/chish-chosh-gloss-hero.png)

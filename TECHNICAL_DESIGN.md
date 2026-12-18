@@ -10,6 +10,8 @@ Ollama service. See the [README](README.md) for installation and commands.
 | Path                                                | Responsibility                                                                                       |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `cmd/gloss/`                                        | Parses commands and flags, dispatches glossary maintenance and lookup, and writes output and errors. |
+| `cmd/gloss/source.go`                               | Resolves directory overrides and user config for glossary commands.                                  |
+| `internal/glossary/directory.go`                    | Discovers YAML entry files and builds the glossary mapping.                                          |
 | `internal/glossary/document.go`                     | Parses one YAML document and provides mapping and scalar helpers.                                    |
 | `internal/glossary/validate.go`                     | Enforces glossary entry fields, references, and allowed values.                                      |
 | `internal/glossary/file.go`                         | Reads validated entries and applies create, update, and delete mutations.                            |
@@ -26,10 +28,14 @@ Ollama service. See the [README](README.md) for installation and commands.
 
 The command entry point in `cmd/gloss/main.go` routes maintenance commands to
 `internal/glossary` read or mutation functions. Lookup, inspection, and advice
-work from a project view of the validated glossary. The glossary package parses and
-validates the complete glossary before returning data or publishing a change.
-Mutations use a lock in the glossary root and change only the target entry
-after validation succeeds. Updates publish the entry with an atomic rename.
+work from a project view of the validated glossary. The loader derives each
+entry's category from its parent directory and its ID from its filename.
+It assembles the entries into one mapping so validation can check references
+across files before applying project filters.
+
+Mutations hold a lock in the glossary root while loading, validating, and
+publishing the change. Create and update publish one entry with an atomic
+rename. Delete removes only the target entry after checking its references.
 
 The CLI selects the glossary directory from the user config or `--glossary-dir`. Create and update accept optional
 JSON entry input, and list and get can emit JSON. Batch advice accepts

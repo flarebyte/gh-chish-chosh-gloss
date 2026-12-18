@@ -1,7 +1,7 @@
 discovery:
   user_config:
     default_path: ~/.gh-chish-chosh-gloss/config.yaml
-    format: YAML mapping with one required glossary_dir path
+    format: One YAML document containing a mapping with one required string field named glossary_dir
     example: |
       glossary_dir: ~/glossary
     purpose: Select one glossary directory shared by CLI invocations across projects on this computer.
@@ -21,7 +21,7 @@ discovery:
     - For project-filtered commands, use the invocation directory basename as the active project unless --project supplies an ID.
     - Selecting a glossary directory leaves the active project unchanged.
     - Nested invocation directories use the same project rule. Use explicit flags when selecting another glossary directory or project.
-    - A missing config, invalid config, or missing glossary directory fails with a diagnostic naming the attempted path. Include setup instructions in the diagnostic.
+    - A missing config, invalid config, or missing glossary directory fails with a diagnostic naming the attempted path. For missing paths, explain how to set up the config or directory.
     - An explicit --glossary-dir override takes precedence over user config.
 
 entry_file_examples:
@@ -48,7 +48,7 @@ entry_file_examples:
     preferred_expressions: [get_user]
 
 schema:
-  document: Each file contains one YAML mapping of entry fields. The directory determines the category and the filename stem is the entry ID. IDs used as filenames must be nonempty and fit in one filename component.
+  document: Each file contains one YAML mapping of entry fields. The directory determines the category and the filename stem is the entry ID. IDs must be nonempty filename components without whitespace. The dot and double dot names are reserved.
   categories:
     atoms: Map IDs to kind and meaning, with optional project scope and topics.
     compounds: Map IDs to ordered parts and meaning.
