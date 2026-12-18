@@ -8,7 +8,7 @@ reports: [{
 	title:    "Chish Chosh Gloss specification"
 	filepath: "../design/project.md"
 	sections: [
-		#Section & {title: "Overview and milestones", _entries: ["project", "milestones", "open-decisions"]},
+		#Section & {title: "Overview", _entries: ["project", "open-decisions"]},
 		#Section & {title: "Requirements", _entries: ["usecases", "cli-usecases", "cli-flows", "constraints", "glossary-contract", "concept-contract", "rendering-contract", "json-contract", "semantic-contract", "acceptance", "glossary-concepts"]},
 		#Section & {title: "Usage and draft contracts", _entries: ["grammar", "atoms", "compounds", "expressions", "concept-example", "cli", "cli-outputs", "payloads", "project-scope", "topics"]},
 	]
@@ -24,8 +24,8 @@ reports: [{
 
 notes: [
 	{name: "acceptance", title: "Acceptance criteria", filepath: "examples/acceptance.csv"} & #Table,
-	{name: "atoms", title: "Draft atoms", filepath: "examples/atom.yaml"},
-	{name: "cli", title: "First milestone examples and implemented maintenance commands", filepath: "examples/cli.sh"},
+	{name: "atoms", title: "Atom vocabulary (grouped for illustration)", filepath: "examples/atom.yaml"},
+	{name: "cli", title: "CLI usage and proposed directory maintenance", filepath: "examples/cli.sh"},
 	{name: "cli-usecases", title: "CLI use cases and edge cases", filepath: "examples/cli-usecases.csv"} & #Table,
 	{name: "cli-flows", title: "CLI pseudocode and embedding feasibility", filepath: "examples/cli-flows.yaml"},
 	{
@@ -91,18 +91,17 @@ notes: [
 			```
 			"""
 	},
-	{name: "compounds", title: "Draft compounds", filepath: "examples/compound.yaml"},
+	{name: "compounds", title: "Compound vocabulary (grouped for illustration)", filepath: "examples/compound.yaml"},
 	{name: "concept-contract", title: "Concept aliases and precedence", filepath: "examples/concept-contract.yaml"},
-	{name: "concept-example", title: "Example concepts", filepath: "examples/concept.yaml"},
+	{name: "concept-example", title: "Concept vocabulary (grouped for illustration)", filepath: "examples/concept.yaml"},
 	{name: "constraints", title: "Constraints", filepath: "examples/constraints.csv"} & #Table,
-	{name: "expressions", title: "Draft expressions", filepath: "examples/expressions.yaml"},
+	{name: "expressions", title: "Expression vocabulary (grouped for illustration)", filepath: "examples/expressions.yaml"},
 	{name: "glossary-concepts", title: "Specification concept registry", filepath: "examples/concepts.csv"} & #Table,
 	{name: "grammar", title: "Draft grammar", filepath: "examples/grammar.yaml"},
 	{name: "json-contract", title: "JSON output contract", filepath: "examples/json-contract.yaml"},
 	{name: "glossary-contract", title: "Glossary loading and validation", filepath: "examples/glossary-contract.yaml"},
 	{name: "payloads", title: "Typed JSON payload examples", filepath: "examples/payloads.ts"},
 	{name: "project", title: "Glossary behavior and scope", filepath: "examples/project.yaml"},
-	{name: "milestones", title: "Milestones", filepath: "examples/milestones.yaml"},
 	{name: "open-decisions", title: "Open decisions", filepath: "examples/open-decisions.yaml"},
 	{name: "project-scope", title: "Project scope fields on draft glossary entries", filepath: "examples/project-scope.yaml"},
 	{name: "rendering-contract", title: "Context and surface rendering", filepath: "examples/rendering-contract.yaml"},

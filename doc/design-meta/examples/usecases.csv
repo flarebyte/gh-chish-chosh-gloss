@@ -1,11 +1,11 @@
-id,user,behavior,delivery,concept
-advise,Developer,Get a preferred name for a phrase on a specific surface,First milestone,naming
-validate,Glossary maintainer,Detect invalid references and rules before distributing a glossary,First milestone,glossary
-curate,Glossary maintainer,Count visible entries and search for terms including deprecated matches,First milestone,glossary
-resolve,Developer,Resolve a phrase or synonym and explain the concept and preferred expressions,First milestone,glossary
-generate,Developer,Generate corresponding names for multiple surfaces,First milestone,naming
-automate,Script or AI agent,Consume structured advice and submit batches,First milestone,cli
-semantic,Developer,Find relevant glossary expressions for a phrase without an exact match,Later,naming.semantic
-scope,Glossary maintainer,Reuse a glossary across projects while controlling which atoms and concepts each project can see,First milestone,glossary.scope
-topic-lookup,Developer,Resolve a phrase or explain a concept in a topic such as tooling,First milestone,glossary.topics
-maintain,Glossary maintainer,"Add, inspect, revise and remove essential vocabulary in a selected glossary",Implemented,glossary
+id,user,behavior,concept
+advise,Developer,Get a preferred name for a phrase on a specific surface,naming
+validate,Glossary maintainer,Detect invalid references and rules before distributing a glossary,glossary
+curate,Glossary maintainer,Count visible entries and search for terms including deprecated matches,glossary
+resolve,Developer,Resolve a phrase or synonym and explain the concept and preferred expressions,glossary
+generate,Developer,Generate corresponding names for multiple surfaces,naming
+automate,Script or AI agent,Consume structured advice and submit batches,cli
+semantic,Developer,Find relevant glossary expressions for a phrase without an exact match,naming.semantic
+scope,Glossary maintainer,Reuse a glossary across projects while controlling which atoms and concepts each project can see,glossary.scope
+topic-lookup,Developer,Resolve a phrase or explain a concept in a topic such as tooling,glossary.topics
+maintain,Glossary maintainer,"Add, inspect, revise and remove essential vocabulary in a selected glossary",glossary

@@ -21,7 +21,7 @@ glossary_behavior: >-
   database columns.
 
 curation: >-
-  Curate essential project terms and naming distinctions. The first advice milestone uses
+  Curate essential project terms and naming distinctions. Advice uses
   eligible local glossary expressions and reports a no-match diagnostic for uncovered names.
   The glossary coverage decision describes the later opt-in composition pilot.
 
